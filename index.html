@@ -1,0 +1,1729 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Import Quota Lab">
+<title>Ch. 12 Import Quota — Interactive Lesson Lab (S6 EMI)</title>
+<style>
+  :root {
+    --glass-bg: rgba(255, 255, 255, 0.58);
+    --glass-strong: rgba(255, 255, 255, 0.85);
+    --glass-border: rgba(255, 255, 255, 0.76);
+    --glass-shadow: 0 12px 34px rgba(15, 23, 42, 0.11), inset 0 1px 1px rgba(255, 255, 255, 0.88);
+    --text: #0f172a;
+    --muted: #334155;
+    --navy: #1b365d;
+    --primary: #2563eb;
+    --teal: #0d7377;
+    --red: #e11d48;
+    --amber: #d97706;
+    --purple: #7c3aed;
+    --green: #059669;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+    user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+    background: #dbeafe;
+  }
+  body.is-drawing-mode, body.is-drawing-mode * {
+    user-select: none !important; -webkit-user-select: none !important; -webkit-touch-callout: none !important;
+  }
+  body.is-drawing-mode #stage-wrap { touch-action: none; }
+
+  .liquid-canvas-bg {
+    position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background:
+      radial-gradient(circle at 12% 16%, rgba(96, 165, 250, 0.48) 0%, transparent 45%),
+      radial-gradient(circle at 88% 20%, rgba(45, 212, 191, 0.40) 0%, transparent 48%),
+      radial-gradient(circle at 76% 86%, rgba(251, 191, 36, 0.32) 0%, transparent 45%),
+      radial-gradient(circle at 20% 84%, rgba(167, 139, 250, 0.36) 0%, transparent 50%),
+      linear-gradient(135deg, #e0f2fe 0%, #f1f5f9 50%, #ede9fe 100%);
+  }
+
+  #app {
+    position: relative; z-index: 1;
+    display: flex; flex-direction: column;
+    width: 100vw; height: 100vh; height: 100dvh;
+    padding: 8px 12px; gap: 8px; overflow: hidden;
+  }
+
+  /* ==================== TOP BAR ==================== */
+  .glass-topbar {
+    height: 52px; background: var(--glass-strong);
+    backdrop-filter: blur(22px) saturate(180%); -webkit-backdrop-filter: blur(22px) saturate(180%);
+    border: 1.5px solid var(--glass-border); border-radius: 18px; box-shadow: var(--glass-shadow);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 12px; gap: 8px; flex-shrink: 0;
+  }
+  .brand { display: flex; align-items: center; gap: 7px; font-weight: 800; font-size: 14.5px; white-space: nowrap; }
+  .brand-orb {
+    background: linear-gradient(135deg, #1b365d 0%, #2563eb 100%); color: #fff;
+    padding: 4px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 800;
+    box-shadow: 0 4px 10px rgba(37, 99, 235, 0.32), inset 0 1px 1px rgba(255,255,255,0.55);
+  }
+  .nav-pills { display: flex; align-items: center; gap: 5px; overflow-x: auto; scrollbar-width: none; flex: 1; }
+  .nav-pills::-webkit-scrollbar { display: none; }
+  .nav-pill {
+    border: 1px solid rgba(255,255,255,0.8); background: rgba(255,255,255,0.48); color: #1e293b;
+    padding: 6px 11px; border-radius: 999px; font-size: 12.2px; font-weight: 700;
+    cursor: pointer; white-space: nowrap; transition: all 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .nav-pill:hover { background: rgba(255,255,255,0.9); transform: translateY(-1px); }
+  .nav-pill.active {
+    background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 100%); color: #fff;
+    border-color: rgba(255,255,255,0.5); box-shadow: 0 4px 12px rgba(37, 99, 235, 0.36);
+  }
+  .nav-pill.live-pill { border-color: rgba(13, 148, 136, 0.48); }
+  .nav-pill.live-pill.active {
+    background: linear-gradient(135deg, #0d7377 0%, #0d9488 100%);
+    box-shadow: 0 4px 12px rgba(13, 148, 136, 0.36);
+  }
+  .top-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+  .glass-btn {
+    background: rgba(255,255,255,0.74); border: 1.5px solid rgba(255,255,255,0.9); color: #0f172a;
+    padding: 6px 11px; border-radius: 999px; font-size: 12.2px; font-weight: 800;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06); transition: all 0.16s ease;
+  }
+  .glass-btn:hover { background: rgba(255,255,255,0.96); transform: translateY(-1px); }
+  .glass-btn.accent { background: linear-gradient(135deg, #2563eb 0%, #0ea5e9 100%); color: #fff; border-color: rgba(255,255,255,0.55); }
+
+  /* ==================== TEACHER GUIDANCE RIBBON ==================== */
+  .prompt-ribbon {
+    background: linear-gradient(120deg, rgba(255,255,255,0.8) 0%, rgba(254, 249, 195, 0.72) 100%);
+    backdrop-filter: blur(20px) saturate(170%); -webkit-backdrop-filter: blur(20px) saturate(170%);
+    border: 1.5px solid var(--glass-border); border-radius: 16px; box-shadow: var(--glass-shadow);
+    padding: 7px 14px; display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; flex-shrink: 0;
+  }
+  body.hide-prompt .prompt-ribbon { display: none; }
+  .role-chip { padding: 4px 11px; border-radius: 999px; font-size: 12px; font-weight: 800; white-space: nowrap; }
+  .role-ask { background: rgba(219, 234, 254, 0.94); color: #1e40af; }
+  .role-demo { background: rgba(204, 251, 241, 0.94); color: #0f766e; }
+  .role-try { background: rgba(254, 243, 199, 0.96); color: #92400e; }
+  .role-done { background: rgba(209, 250, 229, 0.94); color: #065f46; }
+  .prompt-main { font-size: 14.8px; font-weight: 800; color: #0f172a; line-height: 1.3; }
+  .prompt-sub { font-size: 12.5px; color: #334155; margin-top: 1px; }
+  .ws-badge {
+    background: rgba(15, 23, 42, 0.85); color: #f8fafc;
+    padding: 5px 11px; border-radius: 999px; font-size: 12px; font-weight: 700; white-space: nowrap;
+  }
+  .ws-badge span { color: #7dd3fc; }
+
+  /* ==================== STAGE & WHITEBOARD OVERLAY ==================== */
+  .stage-wrap { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+  #draw-canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 25; pointer-events: none; }
+  #draw-canvas.drawing-active { pointer-events: auto; cursor: crosshair; touch-action: none; }
+  #draw-canvas.eraser-active { pointer-events: auto; cursor: cell; touch-action: none; }
+
+  .glass-toast {
+    position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 35;
+    background: rgba(15, 23, 42, 0.88); backdrop-filter: blur(12px); color: #fff;
+    padding: 7px 16px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.28);
+    font-size: 13px; font-weight: 700; opacity: 0; pointer-events: none; transition: opacity 0.2s ease; white-space: nowrap;
+  }
+  .glass-toast.visible { opacity: 1; }
+
+  .page-view { display: none; width: 100%; height: 100%; min-height: 0; gap: 12px; }
+  .page-view.active { display: flex; }
+
+  .glass-card {
+    background: var(--glass-bg);
+    backdrop-filter: blur(24px) saturate(185%); -webkit-backdrop-filter: blur(24px) saturate(185%);
+    border: 1.5px solid var(--glass-border); border-radius: 20px; box-shadow: var(--glass-shadow);
+    padding: 14px 18px; display: flex; flex-direction: column; min-height: 0; overflow-y: auto;
+  }
+  .card-title {
+    font-size: 15.8px; font-weight: 800; color: #0f172a;
+    padding-bottom: 7px; margin-bottom: 9px;
+    border-bottom: 1.5px solid rgba(148, 163, 184, 0.35);
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-shrink: 0;
+  }
+
+  /* ==================== ONE-QUESTION-PER-STEP SPOTLIGHT CARD (Pages 2A & 2B) ==================== */
+  .spotlight-panel {
+    justify-content: space-between;
+    padding: 18px 20px;
+  }
+  .step-tag-row {
+    display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px;
+  }
+  .step-num-pill {
+    background: linear-gradient(135deg, #1b365d, #2563eb); color: #fff;
+    padding: 5px 14px; border-radius: 999px; font-size: 13px; font-weight: 800; letter-spacing: 0.4px;
+  }
+  .step-zone-pill {
+    background: rgba(255, 228, 230, 0.92); color: #be123c; border: 1px solid #fda4af;
+    padding: 5px 12px; border-radius: 999px; font-size: 13px; font-weight: 800;
+  }
+  .big-question-box {
+    background: rgba(255, 255, 255, 0.86);
+    border: 2px solid rgba(37, 99, 235, 0.28);
+    border-left: 6px solid #2563eb;
+    border-radius: 18px;
+    padding: 18px 20px;
+    box-shadow: 0 8px 22px rgba(15, 23, 42, 0.07);
+    margin-bottom: 10px;
+  }
+  .bq-label {
+    font-size: 11.5px; font-weight: 800; color: #2563eb; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 5px;
+  }
+  .bq-text {
+    font-size: 19.5px; font-weight: 800; color: #0f172a; line-height: 1.35;
+  }
+  .answer-reveal-box {
+    border-radius: 16px; padding: 13px 16px; min-height: 100px;
+    display: flex; flex-direction: column; justify-content: center;
+    transition: all 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .answer-reveal-box.waiting {
+    background: rgba(254, 249, 195, 0.72);
+    border: 2px dashed #f59e0b;
+    color: #92400e; text-align: center;
+  }
+  .answer-reveal-box.revealed {
+    background: rgba(209, 250, 229, 0.88);
+    border: 2px solid #10b981;
+    border-left: 6px solid #059669;
+    color: #064e3b;
+    animation: liquidPop 0.3s ease;
+  }
+  .ar-title { font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 5px; opacity: 0.85; }
+  .ar-main { font-size: 17px; font-weight: 800; line-height: 1.36; }
+  .ar-action {
+    margin-top: 8px; padding-top: 7px; border-top: 1px dashed rgba(5, 150, 105, 0.35);
+    font-size: 13.5px; font-weight: 700; color: #0f766e;
+  }
+
+  /* Compact Visual Breadcrumb Bar (zero text clutter!) */
+  .crumb-bar {
+    display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; padding-top: 10px;
+    border-top: 1.5px solid rgba(148, 163, 184, 0.28);
+  }
+  .crumb {
+    padding: 5px 11px; border-radius: 999px; font-size: 12px; font-weight: 800;
+    background: rgba(255,255,255,0.52); color: #64748b; border: 1px solid rgba(148,163,184,0.35);
+  }
+  .crumb.done { background: rgba(209, 250, 229, 0.9); color: #065f46; border-color: #6ee7b7; }
+  .crumb.now { background: #1b365d; color: #fff; border-color: #1b365d; }
+
+  /* Live 2x2 Concept Readout Dashboard (Right Panel — spacious & super legible!) */
+  .concept-panel-hdr {
+    font-size: 11px; font-weight: 800; color: #475569; text-transform: uppercase;
+    letter-spacing: 0.9px; margin: 11px 0 6px;
+  }
+  .concept-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; flex-shrink: 0; }
+  .c-chip {
+    background: rgba(255,255,255,0.86); border: 1.5px solid rgba(203,213,225,0.85);
+    border-left: 5px solid #94a3b8; border-radius: 13px; padding: 9px 12px; text-align: left;
+    box-shadow: 0 3px 10px rgba(15,23,42,0.04); transition: all 0.2s ease;
+  }
+  .c-chip .clbl { font-size: 10.8px; font-weight: 800; color: #64748b; text-transform: uppercase; letter-spacing: 0.4px; }
+  .c-chip .cval { font-size: 16px; font-weight: 900; color: #0f172a; margin-top: 3px; line-height: 1.25; }
+  .c-chip.hi-up { background: rgba(255,228,230,0.92); border-color: #fda4af; border-left-color: #e11d48; }
+  .c-chip.hi-up .cval { color: #be123c; }
+  .c-chip.hi-dn { background: rgba(219,234,254,0.92); border-color: #93c5fd; border-left-color: #2563eb; }
+  .c-chip.hi-dn .cval { color: #1d4ed8; }
+  .c-chip.hi-ft { background: rgba(204,251,241,0.9); border-color: #5eead4; border-left-color: #0d9488; }
+  .c-chip.hi-ft .cval { color: #0f766e; }
+
+  /* Frosted Blanks & Misc */
+  .blank-slot {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 108px; min-height: 28px; padding: 2px 10px;
+    border-bottom: 2.5px solid #475569; background: rgba(255, 255, 255, 0.58);
+    border-radius: 8px 8px 4px 4px; font-weight: 800; color: transparent;
+    transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1); vertical-align: middle; margin: 0 2px;
+  }
+  .blank-slot.target-now { background: rgba(254, 240, 138, 0.9); border-bottom-color: #d97706; box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.3); }
+  .blank-slot.revealed { color: #be123c; background: rgba(255, 228, 230, 0.92); border-bottom-color: #e11d48; animation: liquidPop 0.3s ease; }
+  .blank-slot.revealed-blue { color: #1d4ed8; background: rgba(219, 234, 254, 0.92); border-bottom-color: #2563eb; animation: liquidPop 0.3s ease; }
+  .blank-slot.revealed-green { color: #047857; background: rgba(209, 250, 229, 0.92); border-bottom-color: #059669; animation: liquidPop 0.3s ease; }
+  @keyframes liquidPop { 0% { transform: scale(0.94); opacity: 0.35; } 100% { transform: scale(1); opacity: 1; } }
+
+  .ws-item { font-size: 15px; line-height: 1.44; padding: 6px 10px; border-radius: 12px; border: 1.5px solid transparent; transition: all 0.18s ease; }
+  .ws-item.active-item { background: rgba(255, 255, 255, 0.78); border-color: rgba(245, 158, 11, 0.78); box-shadow: 0 4px 12px rgba(245, 158, 11, 0.12); }
+  .callout-note { background: rgba(255, 255, 255, 0.72); border-left: 4px solid #2563eb; padding: 9px 13px; border-radius: 12px; font-size: 14px; line-height: 1.44; }
+  .hidden-step { visibility: hidden; opacity: 0; }
+  .shown-step { visibility: visible; opacity: 1; transition: opacity 0.25s ease; }
+
+  .svg-box {
+    flex: 1; min-height: 0; background: rgba(255, 255, 255, 0.84);
+    border: 1.5px solid rgba(255, 255, 255, 0.94); border-radius: 16px; padding: 5px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .svg-box svg { width: 100%; height: 100%; }
+
+  .status-pill { padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 800; white-space: nowrap; }
+  .st-eff { background: #fee2e2; color: #be123c; border: 1px solid #fda4af; }
+  .st-ineff { background: #fef3c7; color: #b45309; border: 1px solid #fcd34d; }
+  .st-ft { background: #ccfbf1; color: #0f766e; border: 1px solid #5eead4; }
+
+  .vote-btn {
+    border: none; border-radius: 12px; padding: 10px 14px; font-size: 14.5px; font-weight: 800;
+    color: #fff; cursor: pointer; display: flex; justify-content: space-between; align-items: center;
+    box-shadow: 0 4px 12px rgba(15,23,42,0.14);
+  }
+  .vote-btn.yes { background: linear-gradient(135deg, #059669, #10b981); }
+  .vote-btn.no { background: linear-gradient(135deg, #dc2626, #f43f5e); }
+  .vote-cnt { background: rgba(255,255,255,0.26); padding: 2px 10px; border-radius: 999px; }
+
+  .slider-box { background: rgba(255,255,255,0.74); border: 1.5px solid rgba(255,255,255,0.92); border-radius: 14px; padding: 10px 13px; }
+  .slider-hdr { display: flex; justify-content: space-between; font-size: 13.8px; font-weight: 800; margin-bottom: 4px; }
+  input[type="range"] { width: 100%; accent-color: #1b365d; height: 9px; cursor: pointer; }
+  .preset-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+  .preset-btn {
+    flex: 1; min-width: 72px; padding: 6px 8px; border-radius: 10px;
+    border: 1.5px solid rgba(148,163,184,0.45); background: rgba(255,255,255,0.88);
+    font-size: 12px; font-weight: 800; color: #1e293b; cursor: pointer; text-align: center;
+  }
+  .preset-btn:hover { background: #eff6ff; border-color: #2563eb; }
+  .preset-btn.active { background: #1b365d; color: #fff; border-color: #1b365d; }
+
+  table.clean-tbl {
+    width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13px; text-align: left;
+    border-radius: 12px; overflow: hidden; border: 1.5px solid rgba(255,255,255,0.85);
+  }
+  table.clean-tbl th { background: rgba(27, 54, 93, 0.88); color: #fff; padding: 6px 8px; font-weight: 700; }
+  table.clean-tbl td { padding: 5px 8px; background: rgba(255,255,255,0.68); border-bottom: 1px solid rgba(148,163,184,0.25); font-weight: 700; }
+
+  .mc-option {
+    background: rgba(255, 255, 255, 0.74); border: 1.5px solid rgba(255, 255, 255, 0.92);
+    border-radius: 13px; padding: 9px 13px; font-size: 14.5px; font-weight: 600; transition: all 0.18s ease; cursor: pointer;
+  }
+  .mc-option.opt-selected { border-color: #2563eb; background: rgba(219,234,254,0.78); }
+  .mc-option.opt-correct { border-color: #10b981; background: rgba(209, 250, 229, 0.92); color: #065f46; font-weight: 800; }
+  .mc-option.opt-wrong { border-color: #fda4af; background: rgba(255, 228, 230, 0.65); opacity: 0.7; }
+
+  /* ==================== BOTTOM FLOATING DOCK ==================== */
+  .glass-dock {
+    height: 58px; background: var(--glass-strong);
+    backdrop-filter: blur(24px) saturate(190%); -webkit-backdrop-filter: blur(24px) saturate(190%);
+    border: 1.5px solid var(--glass-border); border-radius: 20px; box-shadow: var(--glass-shadow);
+    padding: 0 12px; display: flex; align-items: center; justify-content: space-between;
+    gap: 8px; flex-shrink: 0; z-index: 30;
+  }
+  .tool-group { display: flex; align-items: center; gap: 6px; }
+  .tool-btn {
+    height: 40px; padding: 0 11px; border-radius: 999px;
+    border: 1.5px solid rgba(255,255,255,0.9); background: rgba(255,255,255,0.68);
+    color: #0f172a; font-size: 12.8px; font-weight: 800; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+  }
+  .tool-btn.palm-on { background: rgba(209, 250, 229, 0.94); color: #065f46; border-color: #34d399; }
+  .tool-btn.palm-off { background: rgba(254, 243, 199, 0.94); color: #92400e; border-color: #fbbf24; }
+  .color-dot { width: 28px; height: 28px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,0.18); cursor: pointer; padding: 0; }
+  .color-dot.active { transform: scale(1.18); box-shadow: 0 0 0 3px #0f172a; }
+
+  .stationery-wrap { position: relative; display: inline-flex; align-items: center; gap: 6px; }
+  .wheel-trigger-btn {
+    height: 40px; padding: 0 13px; border-radius: 999px;
+    border: 1.5px solid rgba(255,255,255,0.92); background: rgba(255,255,255,0.8);
+    color: #0f172a; font-size: 13px; font-weight: 800; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 3px 10px rgba(15,23,42,0.08);
+  }
+  .wheel-trigger-btn.has-tool { background: #0f172a; color: #fff; border-color: #0f172a; }
+  .color-subbar { display: none; align-items: center; gap: 5px; padding: 4px 8px; border-radius: 999px; background: rgba(255,255,255,0.78); border: 1px solid #fff; }
+  .color-subbar.open { display: inline-flex; }
+  .stationery-wheel {
+    position: absolute; bottom: 52px; left: 0; width: 184px; height: 184px; border-radius: 50%;
+    background: rgba(255, 255, 255, 0.94); backdrop-filter: blur(24px) saturate(190%);
+    border: 2px solid #fff; box-shadow: 0 16px 40px rgba(15, 23, 42, 0.25);
+    display: none; align-items: center; justify-content: center; z-index: 50; animation: liquidPop 0.18s ease;
+  }
+  .stationery-wheel.open { display: flex; }
+  .wheel-center {
+    width: 54px; height: 54px; border-radius: 50%; background: #f1f5f9; border: 1.5px solid #cbd5e1;
+    font-size: 11px; font-weight: 800; color: #334155; display: flex; align-items: center; justify-content: center; cursor: pointer;
+  }
+  .wheel-item {
+    position: absolute; width: 50px; height: 50px; border-radius: 50%; border: 1.5px solid #fff;
+    background: rgba(255,255,255,0.92); box-shadow: 0 4px 12px rgba(15, 23, 42, 0.14);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    cursor: pointer; font-size: 17px; line-height: 1;
+  }
+  .wheel-item span { font-size: 9.5px; font-weight: 800; margin-top: 2px; }
+  .wheel-item.active { background: #0f172a; color: #fff; border-color: #0f172a; }
+
+  .step-dots { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 800; color: #334155; }
+  .s-dot { width: 9px; height: 9px; border-radius: 50%; background: rgba(148,163,184,0.5); }
+  .s-dot.done { background: #10b981; }
+  .s-dot.cur { background: #f59e0b; transform: scale(1.3); }
+
+  .ctrl-btn {
+    height: 42px; padding: 0 16px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.7);
+    font-size: 14.5px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
+  }
+  .ctrl-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn-prev { background: rgba(255,255,255,0.8); color: #0f172a; }
+  .btn-reveal { background: linear-gradient(135deg, #f59e0b 0%, #ea580c 100%); color: #fff; box-shadow: 0 6px 16px rgba(234, 88, 12, 0.35); }
+  .btn-reveal.done { background: linear-gradient(135deg, #10b981 0%, #059669 100%); box-shadow: none; }
+  .btn-next { background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%); color: #fff; box-shadow: 0 6px 16px rgba(37, 99, 235, 0.35); }
+
+  /* Modals */
+  .modal-mask {
+    position: fixed; inset: 0; background: rgba(15, 23, 42, 0.45); backdrop-filter: blur(8px);
+    z-index: 60; display: none; align-items: center; justify-content: center; padding: 16px;
+  }
+  .modal-mask.open { display: flex; }
+  .modal-glass {
+    background: rgba(255, 255, 255, 0.94); backdrop-filter: blur(26px); border: 1.5px solid #fff;
+    border-radius: 24px; width: 100%; max-width: 610px; max-height: 88vh;
+    display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 24px 60px rgba(15, 23, 42, 0.25);
+  }
+  .modal-head { padding: 14px 20px; border-bottom: 1px solid rgba(148,163,184,0.3); display: flex; justify-content: space-between; align-items: center; font-weight: 800; font-size: 16px; }
+  .modal-body { padding: 16px 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; user-select: text; -webkit-user-select: text; }
+  .lottery-num { font-size: 32px; font-weight: 900; color: #1d4ed8; background: #fff; border: 2px solid #60a5fa; border-radius: 16px; padding: 10px 24px; display: inline-block; margin: 8px 0; min-width: 220px; }
+  .chip { background: rgba(226,232,240,0.85); padding: 3px 9px; border-radius: 999px; font-size: 12.2px; font-weight: 700; }
+  .chip.latest { background: #dbeafe; color: #1d4ed8; border: 1px solid #3b82f6; }
+</style>
+</head>
+<body>
+<div class="liquid-canvas-bg"></div>
+
+<div id="app">
+  <!-- TOP BAR -->
+  <header class="glass-topbar">
+    <div class="brand">
+      <span class="brand-orb">ECON Ch.12</span>
+      <span>Import Quota</span>
+    </div>
+    <nav class="nav-pills" id="nav-pills">
+      <button class="nav-pill active" data-page="0">1. Hook</button>
+      <button class="nav-pill live-pill" data-page="1">2A. Build Sq</button>
+      <button class="nav-pill live-pill" data-page="2">2B. Eqm &amp; Q3/Q4</button>
+      <button class="nav-pill" data-page="3">3. WS Check</button>
+      <button class="nav-pill live-pill" data-page="4">4. Live Lab</button>
+      <button class="nav-pill" data-page="5">5. Practice</button>
+      <button class="nav-pill live-pill" data-page="6">6. Quick Check</button>
+      <button class="nav-pill" data-page="7">7. Wrap-Up</button>
+    </nav>
+    <div class="top-actions">
+      <button class="glass-btn accent" id="btn-lottery">🎲 Pick (<span id="lottery-count">28</span>)</button>
+      <button class="glass-btn" id="btn-toggle-prompt">👁️ Hide Prompt</button>
+      <div class="glass-btn" id="timer-box" title="Tap to Start/Pause; tap ⚙️ to set minutes">
+        <span>⏱</span><span id="timer-val" style="color:#d97706; font-variant-numeric:tabular-nums;">35:00</span>
+        <span id="btn-timer-set" style="opacity:0.65; padding-left:2px;">⚙️</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- TEACHER GUIDANCE RIBBON -->
+  <section class="prompt-ribbon" id="prompt-ribbon">
+    <div style="display:flex; align-items:center; gap:10px; flex:1; min-width:0;">
+      <span class="role-chip role-ask" id="prompt-badge">Lead-In</span>
+      <div style="min-width:0;">
+        <div class="prompt-main" id="prompt-main">Loading...</div>
+        <div class="prompt-sub" id="prompt-sub"></div>
+      </div>
+    </div>
+    <div style="display:flex; align-items:center; gap:8px; flex-shrink:0;">
+      <button class="glass-btn" id="btn-edit-prompt">✏️ Edit</button>
+      <div class="ws-badge" id="ws-locator">Worksheet: <span>Part 1</span></div>
+    </div>
+  </section>
+
+  <!-- MAIN STAGE + iPad WHITEBOARD CANVAS -->
+  <main class="stage-wrap" id="stage-wrap">
+    <div class="glass-toast" id="draw-toast">📏 Snapped to straight line</div>
+    <canvas id="draw-canvas"></canvas>
+
+    <!-- ==================== PAGE 0: HOOK, COGNITIVE CONFLICT & A-S-K ==================== -->
+    <div class="page-view active" id="page-0">
+      <div class="glass-card" style="width: 53%; justify-content: space-between;">
+        <div>
+          <div class="card-title">
+            <span>Ch. 12: International Trade (II) &mdash; Import Quota</span>
+            <span class="status-pill st-ft">S6 EMI &bull; 35 mins</span>
+          </div>
+          <div style="font-size: 16.5px; line-height: 1.58; margin-bottom: 12px;">
+            <p style="margin:0 0 10px;"><strong>Policy Context (Small Open Economy):</strong><br>
+            Under <strong>free trade</strong> (<em>P<sub>w</sub></em> &lt; <em>P<sub>0</sub></em>), domestic garment output drops to <em>Q<sub>1</sub></em> while imports expand to (<em>Q<sub>2</sub> &minus; Q<sub>1</sub></em>).</p>
+            <p style="margin:0;">Local firms now demand a strict <strong>quantity cap</strong> on imported garments instead of a tariff.</p>
+          </div>
+          <div class="ws-item active-item" id="p0-def-item" style="font-size: 16.5px; margin-bottom: 10px;">
+            <strong>Import Quota:</strong> A <span class="blank-slot target-now" id="p0-def-blank" style="min-width: 245px;">maximum limit on the quantity of imports</span>.
+          </div>
+        </div>
+
+        <div id="p0-vote-card" class="hidden-step" style="background: rgba(254, 243, 199, 0.8); border: 1.5px solid rgba(245, 158, 11, 0.65); border-radius: 16px; padding: 13px 16px;">
+          <div style="font-size: 15.5px; font-weight: 800; color: #92400e; margin-bottom: 9px;">
+            🤔 Pre-Learning Prediction Vote (Tier ★★): "In Micro, a production quota turned <em>S</em> VERTICAL. Does an import quota ALSO make market supply turn VERTICAL?"
+          </div>
+          <div style="display:grid; grid-template-columns: 1fr 1fr auto; gap: 8px;">
+            <button class="vote-btn yes" id="btn-vote-yes">AGREE (Vertical) <span class="vote-cnt" id="vc-yes">0</span></button>
+            <button class="vote-btn no" id="btn-vote-no">DISAGREE (Not Vertical) <span class="vote-cnt" id="vc-no">0</span></button>
+            <button class="glass-btn" id="btn-vote-reset">Reset</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="glass-card" style="width: 47%; justify-content: space-between;">
+        <div>
+          <div class="card-title"><span>Learning Objectives (A &ndash; S &ndash; K)</span><span style="font-size:12.5px;color:#475569;">CUHKFAA CCHSS</span></div>
+          <div id="p0-ask-box" class="hidden-step" style="display:flex; flex-direction:column; gap:10px; margin-top:4px;">
+            <div class="ws-item" style="background:rgba(219,234,254,0.68); border-color:rgba(59,130,246,0.35);">
+              <strong style="color:#1e40af;">(K) Knowledge:</strong> Analyse effects of an effective import quota on domestic price (<em>P<sub>q</sub></em>), domestic output (<em>Q<sub>3</sub></em>), consumption (<em>Q<sub>4</sub></em>), imports (<em>Q<sub>q</sub></em>) &amp; <strong>total values</strong>.
+            </div>
+            <div class="ws-item" style="background:rgba(204,251,241,0.68); border-color:rgba(13,148,136,0.35);">
+              <strong style="color:#0f766e;">(S) Skills:</strong> Construct the 3-segment supply curve (<em>S<sub>q</sub></em>) from zero, locate domestic output &amp; consumption points accurately, and predict shifts when <em>Q<sub>q</sub></em> changes.
+            </div>
+            <div class="ws-item" style="background:rgba(245,238,248,0.75); border-color:rgba(124,58,237,0.3);">
+              <strong style="color:#6b21a8;">(A) Attitude &amp; Values:</strong> Evaluate winners and losers under protectionist trade barriers.
+            </div>
+          </div>
+        </div>
+        <div class="callout-note" style="border-left-color:#0d7377;">
+          <strong>Scope:</strong> Today we co-construct and digest <strong>Import Quota</strong> thoroughly. Comparison with <strong>Tariffs</strong> follows next lesson!
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== PAGE 1 (2A): BUILD Sq — ONE QUESTION PER STEP + RIGHT-PANEL SUMMARY! ==================== -->
+    <div class="page-view" id="page-1">
+      <div class="glass-card" style="width: 58%;">
+        <div class="card-title">
+          <span>Part 2A: Constructing the Quota Supply Curve (S<sub>q</sub>)</span>
+          <span class="status-pill st-ft" id="p1-pill">Autarky</span>
+        </div>
+        <div class="svg-box"><svg id="svg-p1" viewBox="0 0 740 500"></svg></div>
+      </div>
+
+      <div class="glass-card spotlight-panel" style="width: 42%;">
+        <div>
+          <div class="step-tag-row">
+            <span class="step-num-pill" id="p1-step-tag">QUESTION 1 / 4</span>
+            <span class="step-zone-pill" id="p1-zone-tag">Free Trade</span>
+          </div>
+
+          <div class="big-question-box">
+            <div class="bq-label">Think &amp; Discuss</div>
+            <div class="bq-text" id="p1-question"></div>
+          </div>
+
+          <div class="answer-reveal-box waiting" id="p1-ans-box">
+            <div class="ar-title" id="p1-ar-title">Waiting for Class Answer...</div>
+            <div class="ar-main" id="p1-ar-main">Tap ✨ Reveal after students respond</div>
+            <div class="ar-action" id="p1-ar-action" style="display:none;"></div>
+          </div>
+
+          <div class="concept-panel-hdr">📊 Live Market Snapshot (Synced with Graph)</div>
+          <div class="concept-grid">
+            <div class="c-chip" id="c1-p"><div class="clbl">Price Level</div><div class="cval" id="v1-p">P0 (Autarky)</div></div>
+            <div class="c-chip" id="c1-o"><div class="clbl">Domestic Output (S)</div><div class="cval" id="v1-o">Q0</div></div>
+            <div class="c-chip" id="c1-c"><div class="clbl">Consumption (D)</div><div class="cval" id="v1-c">Q0</div></div>
+            <div class="c-chip" id="c1-i"><div class="clbl">Imports</div><div class="cval" id="v1-i">0</div></div>
+          </div>
+        </div>
+
+        <div class="crumb-bar" id="p1-crumbs"></div>
+      </div>
+    </div>
+
+    <!-- ==================== PAGE 2 (2B): EQUILIBRIUM, OUTPUT Q3, CONSUMPTION Q4 & TOTAL VALUES! ==================== -->
+    <div class="page-view" id="page-2">
+      <div class="glass-card" style="width: 58%;">
+        <div class="card-title">
+          <span>Part 2B: Equilibrium, Output (Q<sub>3</sub>), Consumption (Q<sub>4</sub>) &amp; Values</span>
+          <span class="status-pill st-eff" id="p2b-pill">Sq Complete</span>
+        </div>
+        <div class="svg-box"><svg id="svg-p2b" viewBox="0 0 740 500"></svg></div>
+      </div>
+
+      <div class="glass-card spotlight-panel" style="width: 42%;">
+        <div>
+          <div class="step-tag-row">
+            <span class="step-num-pill" id="p2b-step-tag">QUESTION 1 / 3</span>
+            <span class="step-zone-pill" id="p2b-zone-tag">Equilibrium</span>
+          </div>
+
+          <div class="big-question-box">
+            <div class="bq-label">Think &amp; Locate on Graph</div>
+            <div class="bq-text" id="p2b-question"></div>
+          </div>
+
+          <div class="answer-reveal-box waiting" id="p2b-ans-box">
+            <div class="ar-title" id="p2b-ar-title">Waiting for Class Answer...</div>
+            <div class="ar-main" id="p2b-ar-main">Tap ✨ Reveal after students respond</div>
+            <div class="ar-action" id="p2b-ar-action" style="display:none;"></div>
+          </div>
+
+          <div class="concept-panel-hdr">📊 Live Effects Summary (Free Trade &rarr; Quota)</div>
+          <div class="concept-grid">
+            <div class="c-chip hi-ft" id="c2-p"><div class="clbl">Domestic Price</div><div class="cval" id="v2-p">Pw → ?</div></div>
+            <div class="c-chip hi-ft" id="c2-o"><div class="clbl">Domestic Output (S)</div><div class="cval" id="v2-o">Q1 → ?</div></div>
+            <div class="c-chip hi-ft" id="c2-c"><div class="clbl">Consumption (D)</div><div class="cval" id="v2-c">Q2 → ?</div></div>
+            <div class="c-chip hi-ft" id="c2-i"><div class="clbl">Import Volume</div><div class="cval" id="v2-i">(Q2 − Q1) → ?</div></div>
+          </div>
+        </div>
+
+        <div class="crumb-bar" id="p2b-crumbs"></div>
+      </div>
+    </div>
+
+    <!-- ==================== PAGE 3: IN-CLASS WORKSHEET PARTS 2 & 3 CHECK ==================== -->
+    <div class="page-view" id="page-3">
+      <div class="glass-card" style="width: 50%;">
+        <div class="card-title">
+          <span>Completed Reference Diagram</span>
+          <span class="status-pill st-eff">WS Part 1 Done</span>
+        </div>
+        <div class="svg-box"><svg id="svg-p3" viewBox="0 0 740 500"></svg></div>
+      </div>
+
+      <div class="glass-card" style="width: 50%; justify-content: space-between;">
+        <div class="card-title" style="margin-bottom:4px;"><span>In-Class Worksheet &mdash; Part 2 Summary Check</span><span style="font-size:12px;color:#0f766e;">Matches Notes P.5</span></div>
+        <div style="display:flex; flex-direction:column; gap:4px; flex:1; justify-content:space-evenly;">
+          <div class="ws-item active-item" id="p3-it-1">1. Domestic price (<em>D &cap; S<sub>q</sub></em>): rises from <em>P<sub>w</sub></em> to <span class="blank-slot target-now" id="p3-b1">Pq (↑)</span></div>
+          <div class="ws-item" id="p3-it-2">2. Domestic consumption (on <em>D</em>): falls from <em>Q<sub>2</sub></em> to <span class="blank-slot" id="p3-b2">Q4 (↓)</span></div>
+          <div class="ws-item" id="p3-it-3">3. Domestic output (on <em>S</em>): rises from <em>Q<sub>1</sub></em> to <span class="blank-slot" id="p3-b3">Q3 (↑)</span></div>
+          <div class="ws-item" id="p3-it-4">4. Quantity of imports: falls from (<em>Q<sub>2</sub> &minus; Q<sub>1</sub></em>) to <span class="blank-slot" id="p3-b4">Q4 − Q3 (= Qq) ↓</span></div>
+          <div class="ws-item" id="p3-it-5">5. Total value of domestic output = <span class="blank-slot" id="p3-b5">Pq × Q3 (Increases ↑)</span></div>
+          <div class="ws-item" id="p3-it-6">6. Total value of consumption = <span class="blank-slot" id="p3-b6">Pq × Q4 (Uncertain)</span></div>
+          <div class="ws-item" id="p3-it-7">7. Total value of imports = <span class="blank-slot" id="p3-b7">Pq × (Q4 − Q3) (Uncertain)</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== PAGE 4: LIVE QUOTA LAB (SLIDERS + STAKEHOLDERS) ==================== -->
+    <div class="page-view" id="page-4">
+      <div class="glass-card" style="width: 56%;">
+        <div class="card-title">
+          <span>Live Quota Explorer (Predict &rarr; Observe &rarr; Explain)</span>
+          <span class="status-pill st-eff" id="p4-pill">EFFECTIVE QUOTA</span>
+        </div>
+        <div class="svg-box"><svg id="svg-p4" viewBox="0 0 740 500"></svg></div>
+      </div>
+
+      <div class="glass-card" style="width: 44%; justify-content: space-between; gap: 7px;">
+        <div class="slider-box">
+          <div class="slider-hdr"><span>Adjust Import Quota Size (Q<sub>q</sub>):</span><span style="color:#e11d48;" id="sb-qq-lbl">50% of free-trade imports</span></div>
+          <input type="range" id="sl-qq" min="0" max="125" step="5" value="50">
+          <div class="preset-row">
+            <button class="preset-btn" onclick="setQuotaPct(25)">Tighten Q<sub>q</sub></button>
+            <button class="preset-btn" onclick="setQuotaPct(50)">Baseline Q<sub>q</sub></button>
+            <button class="preset-btn" onclick="setQuotaPct(75)">Relax Q<sub>q</sub></button>
+            <button class="preset-btn" style="border-color:#d97706;color:#b45309;" onclick="setQuotaPct(115)">Ineffective!</button>
+          </div>
+        </div>
+
+        <div class="slider-box">
+          <div class="slider-hdr"><span>Extension Test &mdash; World Price (P<sub>w</sub>):</span><span style="color:#0d7377;" id="sb-pw-lbl">Initial Pw</span></div>
+          <input type="range" id="sl-pw" min="10" max="35" step="5" value="20">
+          <div class="preset-row">
+            <button class="preset-btn" style="border-color:#7c3aed;color:#6d28d9;" onclick="setWorldPrice(15)">Drop P<sub>w</sub> (DSE 2022 Q44!)</button>
+            <button class="preset-btn" onclick="setQuotaPct(50)">Reset Baseline</button>
+          </div>
+        </div>
+
+        <div id="sb-insight" class="callout-note" style="border-left-color:#d97706; font-size:13.5px; padding:8px 11px;"></div>
+
+        <div>
+          <div style="font-size:13px; font-weight:800; color:#1b365d; margin-bottom:4px;">Who Gains &amp; Who Loses? (Notes Ch. 12, p. 6)</div>
+          <table class="clean-tbl">
+            <thead><tr><th>Stakeholder</th><th>Impact</th><th>Reason</th></tr></thead>
+            <tbody>
+              <tr><td>Domestic Consumers</td><td style="color:#e11d48;">Lose ✘</td><td>Higher P<sub>q</sub> &amp; lower consumption (Q<sub>4</sub>)</td></tr>
+              <tr><td>Local Producers</td><td style="color:#059669;">Gain ✔</td><td>Higher P<sub>q</sub> &amp; higher domestic output (Q<sub>3</sub>)</td></tr>
+              <tr><td>Foreign Exporters</td><td style="color:#e11d48;">Lose ✘</td><td>Export volume capped at Q<sub>q</sub> (&lt; Q<sub>2</sub> &minus; Q<sub>1</sub>)</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== PAGE 5: IN-CLASS TIERED PAST PAPER PRACTICE & PEER CHECK ==================== -->
+    <div class="page-view" id="page-5" style="flex-direction: column;">
+      <div style="display:flex; gap:12px; flex:1; min-height:0;">
+        <div class="glass-card" style="flex:1; border-top: 5px solid #0d9488; justify-content:space-between;">
+          <div>
+            <div class="card-title"><span style="color:#0f766e;">Tier ★ Foundation</span><span class="status-pill st-ft">Guided Past Papers</span></div>
+            <div style="font-size:12px; font-weight:800; color:#0f766e; text-transform:uppercase; margin:4px 0 3px;">⏱ In-Class Focus (5 mins):</div>
+            <ul style="font-size:14.8px; line-height:1.55; padding-left:18px; margin:0 0 8px;">
+              <li><strong>HKDSE 2017 P1 Q42</strong> (<em>S<sub>q</sub></em> shift)</li>
+              <li><strong>HKDSE 2021 P2 Q9(b)</strong> <em>(4-Step Guided Hint)</em></li>
+            </ul>
+            <div style="font-size:12px; font-weight:800; color:#64748b; text-transform:uppercase; margin-bottom:2px;">🏠 Complete After Class:</div>
+            <div style="font-size:13.8px; color:#475569;">HKCEE 2000 P2 Q49 &bull; HKCEE 2005 P2 Q48</div>
+          </div>
+          <div class="callout-note" style="border-left-color:#0d9488; font-size:13.5px;"><strong>Goal:</strong> Nail 3-segment <em>S<sub>q</sub></em>, <em>Q<sub>A</sub></em>, <em>D<sub>1</sub></em> &amp; <em>E<sub>A</sub></em>!</div>
+        </div>
+
+        <div class="glass-card" style="flex:1; border-top: 5px solid #2563eb; justify-content:space-between;">
+          <div>
+            <div class="card-title"><span style="color:#1d4ed8;">Tier ★★ Core HKDSE</span><span class="status-pill" style="background:#dbeafe;color:#1d4ed8;">Standard DSE</span></div>
+            <div style="font-size:12px; font-weight:800; color:#1d4ed8; text-transform:uppercase; margin:4px 0 3px;">⏱ In-Class Focus (5 mins):</div>
+            <ul style="font-size:14.8px; line-height:1.55; padding-left:18px; margin:0 0 8px;">
+              <li><strong>HKDSE 2016 P1 Q42</strong> (Quota + Demand &uarr;)</li>
+              <li><strong>HKDSE 2021 P2 Q9(b)</strong> <em>(Unscaffolded)</em></li>
+            </ul>
+            <div style="font-size:12px; font-weight:800; color:#64748b; text-transform:uppercase; margin-bottom:2px;">🏠 Complete After Class:</div>
+            <div style="font-size:13.8px; color:#475569;">DSE 2017 Q42 &bull; CE 2005 Q48 &bull; CE 1995 Q53</div>
+          </div>
+          <div class="callout-note" style="border-left-color:#2563eb; font-size:13.5px;"><strong>Goal:</strong> Full HKDSE diagram accuracy without hints!</div>
+        </div>
+
+        <div class="glass-card" style="flex:1; border-top: 5px solid #7c3aed; justify-content:space-between;">
+          <div>
+            <div class="card-title"><span style="color:#6d28d9;">Tier ★★★ Challenge</span><span class="status-pill" style="background:#f3e8ff;color:#6d28d9;">Level 5**</span></div>
+            <div style="font-size:12px; font-weight:800; color:#6d28d9; text-transform:uppercase; margin:4px 0 3px;">⏱ In-Class Focus (5 mins):</div>
+            <ul style="font-size:14.8px; line-height:1.55; padding-left:18px; margin:0 0 8px;">
+              <li><strong>HKDSE 2022 P1 Q44</strong> <em>(31% accuracy!)</em></li>
+              <li><strong>HKDSE 2021 P2 Q9(b)</strong> <em>(+ Output Value Ext.)</em></li>
+            </ul>
+            <div style="font-size:12px; font-weight:800; color:#64748b; text-transform:uppercase; margin-bottom:2px;">🏠 Complete After Class:</div>
+            <div style="font-size:13.8px; color:#475569;">DSE 2016 Q42 &bull; DSE 2019 Q43 (30%) &bull; Q3 Ext.</div>
+          </div>
+          <div class="callout-note" style="border-left-color:#7c3aed; font-size:13.5px;"><strong>Goal:</strong> Master 30%–31% HKDSE conceptual traps!</div>
+        </div>
+      </div>
+
+      <div class="glass-card" style="flex: 0 0 auto; flex-direction: row; align-items: center; justify-content: space-between; padding: 11px 18px; background: rgba(254, 243, 199, 0.85);">
+        <div style="font-size: 14.5px; line-height: 1.45;">
+          <strong style="color:#92400e;">Final 2 Mins &mdash; 4-Point Partner Peer Check on HKDSE 2021 P2 Q9(b) (Figure 1):</strong><br>
+          [1] <em>Q<sub>A</sub></em> (&lt; free-trade imports) on <em>P<sub>w</sub></em> &nbsp;|&nbsp; [2] <em>D<sub>0</sub> &rarr; D<sub>1</sub></em> shift &nbsp;|&nbsp; [3] 3-segment <em>S<sub>with quota</sub></em> parallel to <em>S<sub>0</sub></em> &nbsp;|&nbsp; [4] Final Eqm <em>E<sub>A</sub></em> = <em>D<sub>1</sub> &cap; S<sub>with quota</sub></em>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px; flex-shrink:0;">
+          <span style="font-family:monospace; font-size:24px; font-weight:900; color:#92400e;" id="ws-subtimer">05:00</span>
+          <button class="glass-btn accent" id="btn-ws-start">▶ Start / Pause</button>
+          <button class="glass-btn" onclick="setSubTimer(300)">5:00 Practice</button>
+          <button class="glass-btn" onclick="setSubTimer(120)">2:00 Peer Check</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== PAGE 6: WHOLE-CLASS CONCEPTUAL QUICK CHECK ==================== -->
+    <div class="page-view" id="page-6">
+      <div class="glass-card" style="width: 53%;">
+        <div class="card-title">
+          <span>Live Graphical Verification (Pure DSE Notation)</span>
+          <span class="status-pill st-eff" id="p6-pill">Effective Quota Baseline</span>
+        </div>
+        <div class="svg-box"><svg id="svg-p6" viewBox="0 0 740 500"></svg></div>
+      </div>
+
+      <div class="glass-card" style="width: 47%; justify-content: space-between;">
+        <div>
+          <div class="card-title">
+            <span id="p6-qtitle">Quick Check Q1 / 3</span>
+            <div style="display:flex; gap:6px;">
+              <button class="preset-btn" onclick="selectQuiz(0)" id="qtab-0">Q1</button>
+              <button class="preset-btn" onclick="selectQuiz(1)" id="qtab-1">Q2</button>
+              <button class="preset-btn" onclick="selectQuiz(2)" id="qtab-2">Q3 (DSE)</button>
+            </div>
+          </div>
+          <div style="font-size:15.2px; font-weight:700; line-height:1.5; margin-bottom:10px;" id="p6-qtext"></div>
+          <div style="display:flex; flex-direction:column; gap:8px;" id="p6-opts"></div>
+        </div>
+        <div id="p6-exp" class="callout-note hidden-step" style="border-left-color:#059669; margin-top:8px;"></div>
+      </div>
+    </div>
+
+    <!-- ==================== PAGE 7: WRAP-UP & PAST PAPER HOMEWORK ==================== -->
+    <div class="page-view" id="page-7">
+      <div class="glass-card" style="width: 53%; justify-content: space-between;">
+        <div>
+          <div class="card-title"><span>3 Key Takeaways Today</span><span class="status-pill st-ft">Conclusion</span></div>
+          <div style="display:flex; flex-direction:column; gap:12px; margin-top:8px;">
+            <div class="ws-item active-item" id="p7-it-1">
+              <strong>1. Shape of <em>S<sub>q</sub></em> above <em>P<sub>w</sub></em>:</strong>
+              <span class="blank-slot target-now" id="p7-b1" style="min-width:295px;">Domestic S shifted rightwards by Qq (parallel)</span>
+            </div>
+            <div class="ws-item" id="p7-it-2">
+              <strong>2. Effective Quota Condition:</strong>
+              <span class="blank-slot" id="p7-b2" style="min-width:295px;">Qq &lt; Free-trade imports (Q2 &minus; Q1)</span>
+            </div>
+            <div class="ws-item" id="p7-it-3">
+              <strong>3. Reading <em>Q<sub>3</sub></em> &amp; <em>Q<sub>4</sub></em> at <em>P<sub>q</sub></em>:</strong>
+              <span class="blank-slot" id="p7-b3" style="min-width:295px;">Q3 on S (Output ↑) | Q4 on D (Cons. ↓) | Q4 − Q3 = Qq</span>
+            </div>
+          </div>
+        </div>
+        <div class="callout-note" style="border-left-color:#0d7377; background:rgba(204,251,241,0.68); font-size:15px; font-weight:700; color:#0f5156;">
+          Next Lesson Preview: Head-to-Head Comparison &mdash; Import Tariff vs. Import Quota!
+        </div>
+      </div>
+
+      <div class="glass-card" style="width: 47%; justify-content: space-between;">
+        <div>
+          <div class="card-title"><span>Post-Lesson Past Paper Homework</span><span class="status-pill" style="background:#dbeafe;color:#1d4ed8;">HKDSE / HKCEE</span></div>
+          <ul style="font-size:14.8px; line-height:1.62; padding-left:20px; margin-top:4px;">
+            <li><strong>1. Notes Consolidation:</strong> Transfer and verify your completed diagram &amp; blanks onto <strong>School Notes Ch. 12, p. 5</strong>.</li>
+            <li><strong>2. Finish Tiered Past Paper Practice Sheet</strong> (complete the remaining 🏠 questions on your matched tier &amp; try 1 question from the next tier up!):<br>
+              &bull; <strong>Tier ★ Foundation:</strong> HKCEE 2000 Q49 &amp; HKCEE 2005 Q48<br>
+              &bull; <strong>Tier ★★ Core HKDSE:</strong> DSE 2017 Q42, CE 2005 Q48 &amp; CE 1995 Q53<br>
+              &bull; <strong>Tier ★★★ Challenge:</strong> DSE 2016 Q42, DSE 2019 Q43 <em>(30%)</em> &amp; Q3 Ext.</li>
+            <li><strong>3. Next Lesson Preparation:</strong> Compare your Tariff (p. 4) and Quota (p. 5) diagrams side-by-side!</li>
+          </ul>
+        </div>
+        <div class="callout-note" style="border-left-color:#d97706; background:rgba(254,243,199,0.78); font-size:14px;">
+          <strong>Tip:</strong> All homework questions are authentic HKDSE / HKCEE Import Quota past papers &mdash; apply today's 3-segment <em>S<sub>q</sub></em> construction!
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- FLOATING LIQUID GLASS BOTTOM DOCK -->
+  <footer class="glass-dock">
+    <div class="tool-group">
+      <div class="stationery-wrap" id="stationery-wrap">
+        <button class="wheel-trigger-btn" id="btn-wheel-toggle" title="Open Stationery Wheel">
+          <span id="cur-tool-icon">👆</span>
+          <span id="cur-tool-label">Tap</span>
+          <span style="font-size:10px; opacity:0.75;">▲</span>
+        </button>
+
+        <div class="stationery-wheel" id="stationery-wheel">
+          <button class="wheel-item active" data-tool="cursor" style="transform: translate(0px, -62px);">👆<span>Tap</span></button>
+          <button class="wheel-item" data-tool="pen" style="transform: translate(59px, -19px);">✏️<span>Pen</span></button>
+          <button class="wheel-item" data-tool="hl" style="transform: translate(36px, 50px);">🖍️<span>Highl.</span></button>
+          <button class="wheel-item" data-tool="laser" style="transform: translate(-36px, 50px);">🔴<span>Laser</span></button>
+          <button class="wheel-item" data-tool="eraser" style="transform: translate(-59px, -19px);">🧽<span>Eraser</span></button>
+          <div class="wheel-center" id="btn-wheel-close">Tools</div>
+        </div>
+
+        <div class="color-subbar" id="color-subbar">
+          <button class="color-dot active" data-color="#e11d48" style="background:#e11d48;"></button>
+          <button class="color-dot" data-color="#2563eb" style="background:#2563eb;"></button>
+          <button class="color-dot" data-color="#059669" style="background:#059669;"></button>
+          <button class="color-dot" data-color="#f59e0b" style="background:#f59e0b;"></button>
+        </div>
+      </div>
+
+      <button class="tool-btn palm-on" id="btn-palm-reject" title="iPad Palm Rejection: Apple Pencil / Mouse ONLY">✋ Pencil Only: ON</button>
+      <button class="tool-btn" id="tool-undo" title="Undo last stroke">↩️</button>
+      <button class="tool-btn" id="tool-clear" title="Clear strokes on this page">🗑️</button>
+    </div>
+
+    <div class="step-dots" id="step-indicator">
+      <span id="step-text">Step 0 / 3</span>
+      <div id="step-dots" style="display:flex; gap:5px;"></div>
+    </div>
+
+    <div class="tool-group">
+      <button class="ctrl-btn btn-prev" id="btn-prev">◀ Back</button>
+      <button class="ctrl-btn btn-reveal" id="btn-reveal">✨ Reveal</button>
+      <button class="ctrl-btn btn-next" id="btn-next">Next ▶</button>
+    </div>
+  </footer>
+</div>
+
+<!-- EDIT PROMPT MODAL -->
+<div class="modal-mask" id="prompt-modal">
+  <div class="modal-glass">
+    <div class="modal-head">
+      <span>✏️ Edit Teacher Prompt (Saved Locally)</span>
+      <button class="glass-btn" data-close="prompt-modal">✕</button>
+    </div>
+    <div class="modal-body">
+      <div style="font-size:13px; color:#475569;" id="edit-step-info"></div>
+      <label style="font-weight:700; font-size:13.5px;">Role Chip
+        <input type="text" id="inp-edit-badge" style="width:100%; padding:8px; margin-top:4px; border:1.5px solid #cbd5e1; border-radius:10px; font-size:14.5px;">
+      </label>
+      <label style="font-weight:700; font-size:13.5px;">Main Question / Prompt
+        <textarea id="inp-edit-main" rows="3" style="width:100%; padding:8px; margin-top:4px; border:1.5px solid #cbd5e1; border-radius:10px; font-size:14.5px; font-family:inherit;"></textarea>
+      </label>
+      <label style="font-weight:700; font-size:13.5px;">Sub-Guidance
+        <textarea id="inp-edit-sub" rows="2" style="width:100%; padding:8px; margin-top:4px; border:1.5px solid #cbd5e1; border-radius:10px; font-size:14.5px; font-family:inherit;"></textarea>
+      </label>
+      <div style="display:flex; justify-content:space-between;">
+        <button id="btn-reset-prompts" class="glass-btn" style="color:#dc2626;">Reset All</button>
+        <button id="btn-save-prompt" class="glass-btn accent" style="padding:8px 20px;">Save</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- STUDENT PICKER MODAL -->
+<div class="modal-mask" id="lottery-modal">
+  <div class="modal-glass">
+    <div class="modal-head">
+      <span>🎲 Non-Repeating Student Picker</span>
+      <button class="glass-btn" data-close="lottery-modal">✕</button>
+    </div>
+    <div class="modal-body">
+      <div style="text-align:center; background:rgba(255,255,255,0.65); border-radius:16px; padding:14px;">
+        <div style="font-size:14px; font-weight:800;" id="lottery-stat">Remaining: 28 / 28</div>
+        <div><div class="lottery-num" id="lottery-display">Ready to Pick</div></div>
+        <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+          <button id="btn-draw-now" class="glass-btn accent" style="padding:10px 22px; font-size:15.5px;">🎲 Pick Next Student</button>
+          <button id="btn-reset-round" class="glass-btn" style="padding:10px 16px; font-size:14px;">🔄 New Round</button>
+        </div>
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+        <div style="background:rgba(255,255,255,0.58); padding:10px; border-radius:14px;">
+          <div style="font-weight:800; font-size:13px; margin-bottom:6px;">📋 Class Roster</div>
+          <div style="display:flex; gap:5px; align-items:center; margin-bottom:6px; font-size:12.5px;">
+            <span>1 to</span>
+            <input type="number" id="inp-max-id" value="28" min="1" max="100" style="width:54px; padding:3px; border:1px solid #94a3b8; border-radius:6px;">
+            <button id="btn-gen-ids" class="glass-btn" style="padding:3px 9px;">Generate</button>
+          </div>
+          <textarea id="txt-roster" rows="4" style="width:100%; border:1px solid #94a3b8; border-radius:8px; padding:6px; font-size:13px;"></textarea>
+          <button id="btn-save-roster" class="glass-btn accent" style="margin-top:4px;">Save Roster</button>
+        </div>
+        <div style="background:rgba(255,255,255,0.58); padding:10px; border-radius:14px;">
+          <div style="font-weight:800; font-size:13px; margin-bottom:6px;">✅ Picked This Round</div>
+          <div id="drawn-list" style="display:flex; flex-wrap:wrap; gap:5px; max-height:115px; overflow-y:auto;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const PROMPT_KEY = 'econ_ch12_pure_quota_prompts_v4';
+  const ROSTER_KEY = 'econ_ch12_quota_roster_v1';
+
+  // =========================================================================
+  // PURE GRAPHICAL HKDSE ENGINE
+  // =========================================================================
+  const OX = 74, OY = 428, SX = 0.94, SY = 5.35;
+  const xOf = q => OX + q * SX;
+  const yOf = p => OY - p * SY;
+
+  function computeMarket(pw, qq) {
+    const q1 = Math.max(0, 10 * pw - 100);
+    const q2 = Math.max(0, 700 - 10 * pw);
+    const freeImp = Math.max(0, q2 - q1);
+    const effective = qq < freeImp;
+    let pq, q3, q4, imp;
+    if (!effective) { pq = pw; q3 = q1; q4 = q2; imp = freeImp; }
+    else { q4 = 300 + 0.5 * qq; pq = 70 - 0.1 * q4; q3 = Math.max(0, 10 * pq - 100); imp = q4 - q3; }
+    return { q1, q2, freeImp, effective, pq, q3, q4, imp };
+  }
+
+  function svgBadge(x, y, txt, bg, fg, stroke) {
+    const w = txt.length * 6.8 + 16;
+    return `<g><rect x="${x - w/2}" y="${y - 11}" width="${w}" height="21" rx="6" fill="${bg}" stroke="${stroke}" stroke-width="1.3"/>
+      <text x="${x}" y="${y + 3}" text-anchor="middle" font-size="11.5" font-weight="800" fill="${fg}">${txt}</text></g>`;
+  }
+
+  function renderGraph(svgId, opts) {
+    const {
+      pw = 20, qq = 200,
+      showSD = true, showAutarky = true, showFree = false, showFreeCallouts = false,
+      seg1 = false, seg2 = false, seg3 = false, showParallelGuides = false,
+      showConsEqm = false, showProdPoint = false, showMoveArrows = false,
+      ghostPw = null, ghostQq = null, ghostLabel = 'Sq1'
+    } = opts;
+    const m = computeMarket(pw, qq);
+    const uid = svgId;
+    let out = [];
+
+    out.push(`<defs>
+      <marker id="arr-${uid}" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 1.5 L8.5 5 L0 8.5 z" fill="#0f172a"/></marker>
+      <marker id="arrR-${uid}" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1.5 L8.5 5 L0 8.5 z" fill="#e11d48"/></marker>
+      <marker id="arrB-${uid}" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1.5 L8.5 5 L0 8.5 z" fill="#2563eb"/></marker>
+      <marker id="arrT-${uid}" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1.5 L8.5 5 L0 8.5 z" fill="#0d7377"/></marker>
+    </defs>`);
+
+    out.push(`<line x1="${OX}" y1="${OY}" x2="${OX}" y2="${yOf(74)}" stroke="#0f172a" stroke-width="2.6" marker-end="url(#arr-${uid})"/>`);
+    out.push(`<line x1="${OX}" y1="${OY}" x2="${xOf(665)}" y2="${OY}" stroke="#0f172a" stroke-width="2.6" marker-end="url(#arr-${uid})"/>`);
+    out.push(`<text x="${OX-10}" y="${OY+18}" text-anchor="end" font-size="14" font-weight="800">0</text>`);
+    out.push(`<text x="${OX-12}" y="${yOf(72)+4}" text-anchor="end" font-size="16" font-weight="800">P</text>`);
+    out.push(`<text x="${xOf(660)}" y="${OY+28}" text-anchor="end" font-size="15" font-weight="800">Q/t</text>`);
+
+    if (showSD) {
+      out.push(`<line x1="${xOf(0)}" y1="${yOf(10)}" x2="${xOf(530)}" y2="${yOf(63)}" stroke="#0f172a" stroke-width="2.6"/>`);
+      out.push(`<text x="${xOf(536)}" y="${yOf(63)+4}" font-size="15.5" font-weight="800" fill="#0f172a">S (Domestic)</text>`);
+      out.push(`<line x1="${xOf(50)}" y1="${yOf(65)}" x2="${xOf(615)}" y2="${yOf(8.5)}" stroke="#2563eb" stroke-width="2.6"/>`);
+      out.push(`<text x="${xOf(622)}" y="${yOf(8.5)+4}" font-size="15.5" font-weight="800" fill="#2563eb">D</text>`);
+      if (showAutarky) {
+        const op = showFree ? '0.38' : '1';
+        out.push(`<line x1="${OX}" y1="${yOf(40)}" x2="${xOf(300)}" y2="${yOf(40)}" stroke="#64748b" stroke-width="1.4" stroke-dasharray="4 4" opacity="${op}"/>`);
+        out.push(`<line x1="${xOf(300)}" y1="${yOf(40)}" x2="${xOf(300)}" y2="${OY}" stroke="#64748b" stroke-width="1.4" stroke-dasharray="4 4" opacity="${op}"/>`);
+        out.push(`<circle cx="${xOf(300)}" cy="${yOf(40)}" r="5" fill="#475569" opacity="${op}"/>`);
+        out.push(`<text x="${OX-10}" y="${yOf(40)+4}" text-anchor="end" font-size="14" font-weight="700" fill="#64748b">P0</text>`);
+        if (!showFree) {
+          out.push(`<text x="${xOf(300)}" y="${OY+18}" text-anchor="middle" font-size="14" font-weight="700" fill="#475569">Q0</text>`);
+          out.push(svgBadge(xOf(300), yOf(45), 'Autarky: Output = Consumption = Q0', '#f1f5f9', '#334155', '#94a3b8'));
+        }
+      }
+    }
+
+    if (ghostPw !== null && ghostQq !== null) {
+      const gm = computeMarket(ghostPw, ghostQq);
+      const gsH = gm.q1, geH = Math.min(635, gm.q1 + ghostQq), gtQ = Math.min(635, 530 + ghostQq), gtP = 10 + 0.1 * (gtQ - ghostQq);
+      let gpts = `${xOf(0)},${yOf(10)} ${xOf(gsH)},${yOf(ghostPw)} ${xOf(geH)},${yOf(ghostPw)}`;
+      if (geH < 635) gpts += ` ${xOf(gtQ)},${yOf(gtP)}`;
+      out.push(`<line x1="${OX}" y1="${yOf(ghostPw)}" x2="${xOf(630)}" y2="${yOf(ghostPw)}" stroke="#94a3b8" stroke-width="1.4" stroke-dasharray="5 4"/>`);
+      if (ghostPw !== pw) out.push(`<text x="${OX-10}" y="${yOf(ghostPw)+4}" text-anchor="end" font-size="13.5" font-weight="700" fill="#64748b">Pw1</text>`);
+      out.push(`<polyline points="${gpts}" fill="none" stroke="#94a3b8" stroke-width="2.6" stroke-dasharray="6 4"/>`);
+      if (geH < 635) out.push(`<text x="${xOf(gtQ)+5}" y="${yOf(gtP)+4}" font-size="13.5" font-weight="800" fill="#64748b">${ghostLabel}</text>`);
+    }
+
+    if (showFree) {
+      out.push(`<line x1="${OX}" y1="${yOf(pw)}" x2="${xOf(635)}" y2="${yOf(pw)}" stroke="#0d9488" stroke-width="2.2" stroke-dasharray="6 4"/>`);
+      out.push(`<text x="${xOf(638)}" y="${yOf(pw)-7}" text-anchor="end" font-size="14" font-weight="800" fill="#0d7377">Sf</text>`);
+      out.push(`<text x="${OX-10}" y="${yOf(pw)+4}" text-anchor="end" font-size="14.5" font-weight="800" fill="#0d7377">${ghostPw && ghostPw !== pw ? 'Pw2' : 'Pw'}</text>`);
+      out.push(`<line x1="${xOf(m.q1)}" y1="${yOf(pw)}" x2="${xOf(m.q1)}" y2="${OY}" stroke="#0d9488" stroke-width="1.4" stroke-dasharray="3 3" opacity="0.8"/>`);
+      out.push(`<line x1="${xOf(m.q2)}" y1="${yOf(pw)}" x2="${xOf(m.q2)}" y2="${OY}" stroke="#0d9488" stroke-width="1.4" stroke-dasharray="3 3" opacity="0.8"/>`);
+      out.push(`<circle cx="${xOf(m.q1)}" cy="${yOf(pw)}" r="5.5" fill="#0d9488" stroke="#fff" stroke-width="1.5"/>`);
+      out.push(`<circle cx="${xOf(m.q2)}" cy="${yOf(pw)}" r="5.5" fill="#2563eb" stroke="#fff" stroke-width="1.5"/>`);
+      out.push(`<text x="${xOf(m.q1)}" y="${OY+18}" text-anchor="middle" font-size="14" font-weight="800" fill="#0d7377">Q1</text>`);
+      out.push(`<text x="${xOf(m.q2)}" y="${OY+18}" text-anchor="middle" font-size="14" font-weight="800" fill="#2563eb">Q2</text>`);
+
+      if (showFreeCallouts) {
+        out.push(svgBadge(xOf(m.q1), yOf(pw + 7.5), 'Output Q1 (on S)', '#ccfbf1', '#0f766e', '#0d9488'));
+        out.push(svgBadge(xOf(m.q2), yOf(pw + 7.5), 'Consumption Q2 (on D)', '#dbeafe', '#1d4ed8', '#2563eb'));
+      }
+
+      if (!seg2) {
+        const by = yOf(Math.max(6, pw - 7));
+        out.push(`<line x1="${xOf(m.q1)+6}" y1="${by}" x2="${xOf(m.q2)-6}" y2="${by}" stroke="#0d7377" stroke-width="2" marker-start="url(#arrT-${uid})" marker-end="url(#arrT-${uid})"/>`);
+        out.push(`<text x="${xOf((m.q1+m.q2)/2)}" y="${by+16}" text-anchor="middle" font-size="13" font-weight="800" fill="#0d7377">Free-trade imports (Q2 &minus; Q1)</text>`);
+      }
+    }
+
+    const qStartH = m.q1, qEndH = Math.min(635, m.q1 + qq), qTop = Math.min(635, 530 + qq), pTop = 10 + 0.1 * (qTop - qq);
+    if (seg1) {
+      out.push(`<line x1="${xOf(0)}" y1="${yOf(10)}" x2="${xOf(qStartH)}" y2="${yOf(pw)}" stroke="#e11d48" stroke-width="4" stroke-linecap="round"/>`);
+      if (!seg3) {
+        out.push(`<text x="${xOf(12)}" y="${yOf(15)-6}" font-size="13" font-weight="800" fill="#be123c">a</text>`);
+        out.push(`<text x="${xOf(qStartH)-10}" y="${yOf(pw)-8}" font-size="13" font-weight="800" fill="#be123c">b</text>`);
+      }
+    }
+    if (seg2) {
+      out.push(`<line x1="${xOf(qStartH)}" y1="${yOf(pw)}" x2="${xOf(qEndH)}" y2="${yOf(pw)}" stroke="#e11d48" stroke-width="4" stroke-linecap="round"/>`);
+      if (qq > 0 && qEndH <= 635 && !showProdPoint) {
+        const by = yOf(Math.max(6, pw - 5.5));
+        out.push(`<line x1="${xOf(qStartH)+5}" y1="${by}" x2="${xOf(qEndH)-5}" y2="${by}" stroke="#e11d48" stroke-width="1.9" marker-start="url(#arrR-${uid})" marker-end="url(#arrR-${uid})"/>`);
+        out.push(`<text x="${xOf((qStartH+qEndH)/2)}" y="${by+15}" text-anchor="middle" font-size="13" font-weight="800" fill="#be123c">Quota Qq</text>`);
+      }
+      if (!seg3 && qEndH < 635) out.push(`<text x="${xOf(qEndH)+4}" y="${yOf(pw)-8}" font-size="13" font-weight="800" fill="#be123c">c</text>`);
+    }
+    if (seg3 && qEndH < 635) {
+      if (showParallelGuides && qq > 20) {
+        [36, 48].forEach(hp => {
+          const sx0 = 10 * hp - 100, sx1 = sx0 + qq;
+          if (sx1 <= 620) {
+            out.push(`<line x1="${xOf(sx0)+4}" y1="${yOf(hp)}" x2="${xOf(sx1)-6}" y2="${yOf(hp)}" stroke="#f59e0b" stroke-width="2" stroke-dasharray="4 2" marker-end="url(#arrR-${uid})"/>`);
+            out.push(`<text x="${xOf((sx0+sx1)/2)}" y="${yOf(hp)-5}" text-anchor="middle" font-size="11.5" font-weight="800" fill="#b45309">+ Qq</text>`);
+          }
+        });
+      }
+      out.push(`<line x1="${xOf(qEndH)}" y1="${yOf(pw)}" x2="${xOf(qTop)}" y2="${yOf(pTop)}" stroke="#e11d48" stroke-width="4" stroke-linecap="round"/>`);
+      out.push(`<text x="${xOf(qTop)+6}" y="${yOf(pTop)+4}" font-size="16.5" font-weight="900" fill="#e11d48">Sq</text>`);
+    }
+
+    if (showConsEqm) {
+      if (m.effective) {
+        out.push(`<line x1="${OX}" y1="${yOf(m.pq)}" x2="${xOf(m.q4)}" y2="${yOf(m.pq)}" stroke="#e11d48" stroke-width="1.8" stroke-dasharray="4 3"/>`);
+        out.push(`<line x1="${xOf(m.q4)}" y1="${yOf(m.pq)}" x2="${xOf(m.q4)}" y2="${OY}" stroke="#2563eb" stroke-width="1.8" stroke-dasharray="4 3"/>`);
+        out.push(`<circle cx="${xOf(m.q4)}" cy="${yOf(m.pq)}" r="7" fill="#2563eb" stroke="#fff" stroke-width="2"/>`);
+        out.push(`<text x="${OX-10}" y="${yOf(m.pq)+4}" text-anchor="end" font-size="15" font-weight="800" fill="#e11d48">Pq</text>`);
+        out.push(`<text x="${xOf(m.q4)}" y="${OY+18}" text-anchor="middle" font-size="14.5" font-weight="800" fill="#1d4ed8">Q4</text>`);
+        if (showMoveArrows) {
+          out.push(svgBadge(xOf(m.q4) + 80, yOf(m.pq + 1), 'Eqm & Consumption Q4 (on D)', '#dbeafe', '#1e40af', '#2563eb'));
+          out.push(`<line x1="${xOf(m.q2)-4}" y1="${OY+34}" x2="${xOf(m.q4)+6}" y2="${OY+34}" stroke="#2563eb" stroke-width="2" marker-end="url(#arrB-${uid})"/>`);
+          out.push(`<text x="${xOf((m.q2+m.q4)/2)}" y="${OY+48}" text-anchor="middle" font-size="11.5" font-weight="800" fill="#1d4ed8">Cons. ↓</text>`);
+        } else {
+          out.push(`<text x="${xOf(m.q4)+13}" y="${yOf(m.pq)+5}" font-size="13.5" font-weight="800" fill="#1d4ed8">Eqm (Q4)</text>`);
+        }
+      } else {
+        out.push(`<circle cx="${xOf(m.q2)}" cy="${yOf(pw)}" r="8" fill="none" stroke="#d97706" stroke-width="3.2"/>`);
+        out.push(`<text x="${xOf(m.q2)+14}" y="${yOf(pw)-12}" font-size="13.5" font-weight="800" fill="#b45309">INEFFECTIVE! Eqm stays at Pw</text>`);
+      }
+    }
+
+    if (showProdPoint && m.effective) {
+      out.push(`<line x1="${xOf(m.q3)}" y1="${yOf(m.pq)}" x2="${xOf(m.q3)}" y2="${OY}" stroke="#e11d48" stroke-width="1.8" stroke-dasharray="4 3"/>`);
+      out.push(`<circle cx="${xOf(m.q3)}" cy="${yOf(m.pq)}" r="7" fill="#e11d48" stroke="#fff" stroke-width="2"/>`);
+      out.push(`<text x="${xOf(m.q3)}" y="${OY+18}" text-anchor="middle" font-size="14.5" font-weight="800" fill="#be123c">Q3</text>`);
+      if (showMoveArrows) {
+        out.push(svgBadge(xOf(m.q3) - 62, yOf(m.pq + 6.5), 'Domestic Output Q3 (on S)', '#ffe4e6', '#be123c', '#e11d48'));
+        out.push(`<line x1="${xOf(m.q1)+4}" y1="${OY+34}" x2="${xOf(m.q3)-6}" y2="${OY+34}" stroke="#e11d48" stroke-width="2" marker-end="url(#arrR-${uid})"/>`);
+        out.push(`<text x="${xOf((m.q1+m.q3)/2)}" y="${OY+48}" text-anchor="middle" font-size="11.5" font-weight="800" fill="#be123c">Output ↑</text>`);
+      }
+      const by = yOf(Math.max(6, pw - 6.5));
+      out.push(`<line x1="${xOf(m.q3)+5}" y1="${by}" x2="${xOf(m.q4)-5}" y2="${by}" stroke="#e11d48" stroke-width="2.2" marker-start="url(#arrR-${uid})" marker-end="url(#arrR-${uid})"/>`);
+      out.push(`<text x="${xOf((m.q3+m.q4)/2)}" y="${by+16}" text-anchor="middle" font-size="12.5" font-weight="800" fill="#be123c">New Imports = Q4 &minus; Q3 = Qq</text>`);
+    }
+
+    document.getElementById(svgId).innerHTML = out.join('');
+  }
+
+  function setBlank(id, revealed, targetNow, cls = 'revealed') {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.classList.remove('revealed','revealed-blue','revealed-green','target-now');
+    if (revealed) el.classList.add(cls);
+    else if (targetNow) el.classList.add('target-now');
+  }
+
+  // Helper to render the 1-Question-Per-Step Spotlight Card cleanly!
+  function renderSpotlight(prefix, cards, step) {
+    // Each question has 2 beats:
+    // step 0 -> Q0 waiting; step 1 -> Q0 revealed; step 2 -> Q1 waiting; step 3 -> Q1 revealed ...
+    const qIdx = Math.min(cards.length - 1, Math.floor(step / 2));
+    const isRev = (step % 2 === 1) || (step >= cards.length * 2);
+    const c = cards[qIdx];
+
+    document.getElementById(prefix + '-step-tag').textContent = `QUESTION ${qIdx + 1} / ${cards.length}`;
+    document.getElementById(prefix + '-zone-tag').textContent = c.zone;
+    document.getElementById(prefix + '-question').innerHTML = c.q;
+
+    const box = document.getElementById(prefix + '-ans-box');
+    const act = document.getElementById(prefix + '-ar-action');
+    if (isRev) {
+      box.className = 'answer-reveal-box revealed';
+      document.getElementById(prefix + '-ar-title').textContent = '✔ Key Concept Revealed';
+      document.getElementById(prefix + '-ar-main').innerHTML = c.ans;
+      act.style.display = 'block';
+      act.innerHTML = '✏️ ' + c.draw;
+    } else {
+      box.className = 'answer-reveal-box waiting';
+      document.getElementById(prefix + '-ar-title').textContent = 'Think & Predict First...';
+      document.getElementById(prefix + '-ar-main').textContent = 'Ask class -> wait 3–5s -> tap ✨ Reveal';
+      act.style.display = 'none';
+    }
+
+    const targetPage = (prefix === 'p1') ? 1 : 2;
+    document.getElementById(prefix + '-crumbs').innerHTML = cards.map((item, i) => {
+      const done = step >= (i * 2 + 1);
+      const now = (i === qIdx && !done);
+      return `<span class="crumb ${done ? 'done' : (now ? 'now' : '')}" style="cursor:pointer;" onclick="jumpSpotlight(${targetPage}, ${i})">${done ? '✔ ' : (i + 1) + '. '}${item.short}</span>`;
+    }).join('');
+  }
+  window.jumpSpotlight = (pIdx, qIdx) => { pageSteps[pIdx] = qIdx * 2; curPage = pIdx; updateUI(); };
+
+  // =========================================================================
+  // DATA FOR PAGE 1 (2A: Build Sq — 4 Questions) & PAGE 2 (2B: Eqm & Rent — 3 Questions)
+  // =========================================================================
+  const Q_2A = [
+    {
+      zone: 'Free Trade (Pw < P0)', short: 'Free Trade',
+      q: 'Open Economy H to free trade at world price <em>P<sub>w</sub></em> (&lt; <em>P<sub>0</sub></em>). Where are <strong>Domestic Output</strong> and <strong>Consumption</strong>?',
+      ans: 'Output = <strong>Q<sub>1</sub></strong> (on <em>S</em>); Consumption = <strong>Q<sub>2</sub></strong> (on <em>D</em>); Free-trade imports = <strong>Q<sub>2</sub> &minus; Q<sub>1</sub></strong>.',
+      draw: 'Worksheet Part 1A: Draw Pw, horizontal Sf, and mark Q1 and Q2.'
+    },
+    {
+      zone: 'Segment 1: P < Pw', short: 'P < Pw',
+      q: 'Impose an effective quota <em>Q<sub>q</sub></em> (&lt; <em>Q<sub>2</sub> &minus; Q<sub>1</sub></em>). At prices <strong>BELOW P<sub>w</sub></strong>, who supplies garments?',
+      ans: '<strong>Domestic producers only!</strong> Importers refuse to sell below world price <em>P<sub>w</sub></em> &rarr; <em>S<sub>q</sub></em> follows <strong>S</strong> (segment <em>ab</em>).',
+      draw: 'Worksheet Part 1A: Trace Sq along S below Pw.'
+    },
+    {
+      zone: 'Segment 2: P = Pw', short: 'P = Pw',
+      q: 'At <strong>P = P<sub>w</sub></strong>, domestic firms supply <em>Q<sub>1</sub></em>. How much can importers bring in now?',
+      ans: 'Importers add up to the maximum limit <strong>Q<sub>q</sub></strong> &rarr; horizontal segment <em>bc</em> of length <strong>Q<sub>q</sub></strong>.',
+      draw: 'Worksheet Part 1A: From Q1 on S, draw horizontal segment Qq.'
+    },
+    {
+      zone: 'Segment 3: P > Pw', short: 'P > Pw',
+      q: 'Once imports hit the cap <em>Q<sub>q</sub></em>, who produces extra units if price rises <strong>ABOVE P<sub>w</sub></strong>? Does <em>S<sub>q</sub></em> turn vertical?',
+      ans: '<strong>NO — NOT vertical!</strong> Domestic firms expand output at higher prices &rarr; <em>S</em> shifts rightwards by <strong>+Q<sub>q</sub></strong> (parallel to <em>S</em>).',
+      draw: 'Worksheet Part 1A: Draw Sq parallel to S above Pw (horizontal gap = Qq).'
+    }
+  ];
+
+  const Q_2B = [
+    {
+      zone: 'Equilibrium & Consumption', short: 'Pq & Q4',
+      q: 'Where does <em>D</em> intersect <em>S<sub>q</sub></em>? What happens to <strong>Domestic Price</strong> and <strong>Domestic Consumption</strong>?',
+      ans: '<em>D &cap; S<sub>q</sub></em> gives higher price <strong>P<sub>q</sub> (&uarr;)</strong> and lower consumption <strong>Q<sub>4</sub> (&darr;)</strong> read on <strong>D</strong>!',
+      draw: 'Worksheet Part 1B: Mark Pq and drop a dashed line to Q4 on D.'
+    },
+    {
+      zone: 'Domestic Output & Imports', short: 'Q3 & Qq',
+      q: 'At the higher domestic price <em>P<sub>q</sub></em>, <strong>WHICH curve</strong> tells us new <strong>Domestic Output (Q<sub>3</sub>)</strong> and new <strong>Imports</strong>?',
+      ans: 'Read domestic supply <strong>S</strong> at <em>P<sub>q</sub></em> &rarr; output rises to <strong>Q<sub>3</sub> (&uarr;)</strong>! New imports = <strong>Q<sub>4</sub> &minus; Q<sub>3</sub> = Q<sub>q</sub> (&darr;)</strong>.',
+      draw: 'Worksheet Part 1B: At Pq, read S to mark Q3 and bracket Q4 − Q3 = Qq.'
+    },
+    {
+      zone: 'Total Values (Notes P.5)', short: 'Total Values',
+      q: 'Check the <strong>Total Values</strong>: What happens to Total Value of Domestic Output (<em>P<sub>q</sub> &times; Q<sub>3</sub></em>) vs. Consumption (<em>P<sub>q</sub> &times; Q<sub>4</sub></em>) and Imports (<em>P<sub>q</sub> &times; Q<sub>q</sub></em>)?',
+      ans: 'Domestic output value <strong>INCREASES (&uarr;)</strong> (both <em>P<sub>q</sub> &uarr;</em> &amp; <em>Q<sub>3</sub> &uarr;</em>)! Consumption &amp; Import values are <strong>UNCERTAIN</strong> (higher <em>P</em>, lower <em>Q</em> &mdash; depends on PED).',
+      draw: 'Worksheet Part 1B: Verify all labels (Pw, Pq, Q1, Q2, Q3, Q4, Qq) on your completed diagram!'
+    }
+  ];
+
+  // =========================================================================
+  // SANDBOX & QUIZ STATE (Pages 4 & 6)
+  // =========================================================================
+  let sbPct = 50, sbPw = 20;
+  function renderSandbox() {
+    const qq = Math.round(400 * (sbPct / 100));
+    const m = computeMarket(sbPw, qq);
+    const pill = document.getElementById('p4-pill');
+    document.getElementById('sb-qq-lbl').textContent = sbPct === 0 ? '0% (Embargo / Autarky)' : (m.effective ? `${sbPct}% of free-trade imports` : `${sbPct}% (Exceeds Q2 − Q1!)`);
+    document.getElementById('sb-pw-lbl').textContent = sbPw === 20 ? 'Initial Pw' : (sbPw < 20 ? 'Lower World Price (Pw2 < Pw1)' : 'Higher World Price');
+    pill.textContent = m.effective ? 'EFFECTIVE QUOTA (Qq < Q2 − Q1)' : 'INEFFECTIVE QUOTA (Qq >= Q2 − Q1)';
+    pill.className = 'status-pill ' + (m.effective ? 'st-eff' : 'st-ineff');
+
+    const box = document.getElementById('sb-insight');
+    if (sbPct === 0) box.innerHTML = '<strong>Zero Quota (Complete Embargo):</strong> Imports fall to zero. Economy returns to autarky (<em>P<sub>0</sub>, Q<sub>0</sub></em>).';
+    else if (!m.effective) box.innerHTML = '<strong>⚠️ INEFFECTIVE QUOTA!</strong> Because <em>Q<sub>q</sub> &ge; (Q<sub>2</sub> &minus; Q<sub>1</sub>)</em>, equilibrium stays at <em>P<sub>w</sub></em>. Domestic price, output, consumption &amp; imports all stay <strong>UNCHANGED</strong>!';
+    else if (sbPw < 20) box.innerHTML = '<strong>HKDSE 2022 P1 Q44 Insight!</strong> World price drops (<em>P<sub>w1</sub> &rarr; P<sub>w2</sub></em>) while <em>Q<sub>q</sub></em> stays fixed: the upper segment of <em>S<sub>q</sub></em> <strong>overlaps identically</strong>! So <em>P<sub>q</sub>, Q<sub>3</sub></em> &amp; <em>Q<sub>4</sub></em> ALL stay <strong>UNCHANGED</strong>!';
+    else box.innerHTML = `<strong>EFFECTIVE QUOTA:</strong> ${sbPct < 50 ? 'Tightening <em>Q<sub>q</sub></em> shifts <em>S<sub>q</sub></em> LEFTWARDS (&rarr; higher <em>P<sub>q</sub></em>, higher domestic output <em>Q<sub>3</sub></em>, lower consumption <em>Q<sub>4</sub></em>).' : sbPct > 50 ? 'Relaxing <em>Q<sub>q</sub></em> shifts <em>S<sub>q</sub></em> RIGHTWARDS (&rarr; lower <em>P<sub>q</sub></em>, lower <em>Q<sub>3</sub></em>, higher <em>Q<sub>4</sub></em>).' : '<em>S<sub>q</sub></em> intersects <em>D</em> at <em>P<sub>q</sub></em> &gt; <em>P<sub>w</sub></em>: domestic output rises (<em>Q<sub>1</sub> &rarr; Q<sub>3</sub></em>) &amp; consumption falls (<em>Q<sub>2</sub> &rarr; Q<sub>4</sub></em>).'}`;
+
+    renderGraph('svg-p4', {
+      pw: sbPw, qq: qq, showSD: true, showAutarky: true, showFree: true,
+      seg1: true, seg2: true, seg3: true, showConsEqm: true, showProdPoint: true,
+      ghostPw: (sbPw !== 20 || sbPct !== 50) ? 20 : null,
+      ghostQq: (sbPw !== 20 || sbPct !== 50) ? 200 : null,
+      ghostLabel: 'Initial Sq'
+    });
+  }
+  document.getElementById('sl-qq').addEventListener('input', e => { sbPct = Number(e.target.value); renderSandbox(); });
+  document.getElementById('sl-pw').addEventListener('input', e => { sbPw = Number(e.target.value); renderSandbox(); });
+  window.setQuotaPct = p => { sbPct = p; sbPw = 20; document.getElementById('sl-qq').value = p; document.getElementById('sl-pw').value = 20; renderSandbox(); };
+  window.setWorldPrice = p => { sbPw = p; document.getElementById('sl-pw').value = p; renderSandbox(); };
+
+  let vYes = 0, vNo = 0;
+  document.getElementById('btn-vote-yes').onclick = () => { document.getElementById('vc-yes').textContent = ++vYes; };
+  document.getElementById('btn-vote-no').onclick = () => { document.getElementById('vc-no').textContent = ++vNo; };
+  document.getElementById('btn-vote-reset').onclick = () => { vYes = 0; vNo = 0; document.getElementById('vc-yes').textContent = 0; document.getElementById('vc-no').textContent = 0; };
+
+  let wsSec = 300, wsRun = false, wsInt = null;
+  function drawWsTimer() { document.getElementById('ws-subtimer').textContent = `${String(Math.floor(wsSec/60)).padStart(2,'0')}:${String(wsSec%60).padStart(2,'0')}`; }
+  window.setSubTimer = sec => { clearInterval(wsInt); wsRun = false; wsSec = sec; drawWsTimer(); };
+  document.getElementById('btn-ws-start').onclick = () => {
+    if (wsRun) { clearInterval(wsInt); wsRun = false; }
+    else { wsRun = true; wsInt = setInterval(() => { if (wsSec > 0) { wsSec--; drawWsTimer(); } else { clearInterval(wsInt); wsRun = false; } }, 1000); }
+  };
+
+  const QUIZZES = [
+    {
+      title: 'Quick Check Q1 / 3 — Effective vs. Ineffective Quota',
+      q: 'In a small open economy, an import quota on garments will raise the domestic price above the world price (Pw) ONLY IF the quota limit (Qq) is:',
+      opts: [
+        'A. greater than domestic production under free trade (Q1).',
+        'B. smaller than the quantity of imports under free trade (Q2 − Q1).',
+        'C. equal to domestic consumption under free trade (Q2).',
+        'D. greater than the quantity of imports under free trade (Q2 − Q1).'
+      ],
+      ans: 1, pw: 20, qq: 460, ghostPw: null, ghostQq: null, rent: false, pill: 'Demo: Ineffective Quota (Qq >= Q2 − Q1)',
+      exp: '✔ Answer: B! If Qq >= (Q2 − Q1), the quota is INEFFECTIVE and domestic price stays at Pw.'
+    },
+    {
+      title: 'Quick Check Q2 / 3 — Tightening an Effective Quota',
+      q: 'Suppose the government REDUCES an existing effective import quota on garments. Compared with the original quota, which of the following will occur?',
+      opts: [
+        'A. Sq shifts rightwards; domestic price falls; domestic output falls.',
+        'B. Sq shifts leftwards; domestic price rises; domestic output rises.',
+        'C. Sq shifts leftwards; domestic price rises; domestic output falls.',
+        'D. Sq becomes vertical; a persistent shortage emerges.'
+      ],
+      ans: 1, pw: 20, qq: 100, ghostPw: 20, ghostQq: 200, rent: false, pill: 'Demo: Tightened Quota (Sq shifts LEFT)',
+      exp: '✔ Answer: B! Reducing Qq shifts Sq LEFTWARDS. Domestic price rises, encouraging local firms to expand domestic output (Q3 rises)!'
+    },
+    {
+      title: 'Quick Check Q3 / 3 — HKDSE 2022 Paper 1 Q44 (31% Accuracy!)',
+      q: 'A small open economy imposes an effective import quota on Good X. If the world price of Good X DROPS while the quota stays unchanged, then:',
+      opts: [
+        'A. the quota will become ineffective.',
+        'B. the quantity of Good X produced domestically will decrease.',
+        'C. the domestic price of Good X will remain unchanged.',
+        'D. the quantity of Good X consumed domestically will increase.'
+      ],
+      ans: 2, pw: 14, qq: 200, ghostPw: 20, ghostQq: 200, pill: 'Demo: Pw1 -> Pw2 (Upper Sq overlaps!)',
+      exp: '✔ Answer: C! When world price drops (Pw1 -> Pw2) with Qq unchanged, the upper segment of Sq overlaps Sq1 identically! Therefore Pq, Q3, and Q4 ALL remain UNCHANGED!'
+    }
+  ];
+  let curQuiz = 0, quizSelected = null;
+  window.selectQuiz = idx => { curQuiz = idx; quizSelected = null; pageSteps[6] = idx; updateUI(); };
+  window._pickOpt = i => { quizSelected = i; PAGES[6].render(pageSteps[6]); };
+
+  // =========================================================================
+  // 8 CLEAN PAGES (2A & 2B: ONE QUESTION PER STEP, ASK -> REVEAL RHYTHM!)
+  // =========================================================================
+  const PAGES = [
+    {
+      locator: 'Lead-In & Hook', maxSteps: 3,
+      steps: [
+        { badge: 'Pre-Learning', badgeClass: 'role-ask', main: 'Check Pre-Learning Tier ★ Free-Trade recall! Ask: "What is an import quota?"', sub: 'Tap ✨ Reveal after student response.' },
+        { badge: 'Prediction Vote', badgeClass: 'role-try', main: 'Poll students\' Pre-Learning Tier ★★ predictions (Vertical vs. Not Vertical) and record class counts live!', sub: 'Do NOT reveal the answer yet — let\'s test it on Page 2A!' },
+        { badge: 'Objectives', badgeClass: 'role-demo', main: 'Share today\'s A-S-K objectives and distribute 01_InClass_CoConstruction_Worksheet.', sub: 'Tap Next ▶ to start Page 2A.' },
+        { badge: 'Ready', badgeClass: 'role-done', main: 'Lead-In complete! Tap Next ▶ for Part 2A (Build Sq — 1 question per step).', sub: '' }
+      ],
+      render(st) {
+        setBlank('p0-def-blank', st >= 1, st === 0, 'revealed-blue');
+        document.getElementById('p0-def-item').classList.toggle('active-item', st === 0);
+        const vc = document.getElementById('p0-vote-card'); vc.classList.toggle('shown-step', st >= 2); vc.classList.toggle('hidden-step', st < 2);
+        const ab = document.getElementById('p0-ask-box'); ab.classList.toggle('shown-step', st >= 3); ab.classList.toggle('hidden-step', st < 3);
+      }
+    },
+    {
+      // PAGE 1 = 2A: Build Sq (4 questions × 2 beats [Ask -> Reveal] = 8 steps: 0..7)
+      locator: 'In-Class WS Part 1A', maxSteps: 7,
+      steps: [
+        { badge: 'Q1 Ask', badgeClass: 'role-ask', main: 'Ask Q1 (Free Trade Baseline): Where are Domestic Output (Q1) and Consumption (Q2) at Pw?', sub: 'Wait 3s -> Tap ✨ Reveal to draw Sf, Q1, Q2.' },
+        { badge: 'Q1 Revealed', badgeClass: 'role-demo', main: 'Point out Q1 (on S), Q2 (on D), and Free-Trade Imports (Q2 − Q1). Give students 20s to draw.', sub: 'Tap ✨ Reveal to move to Question 2.' },
+        { badge: 'Q2 Ask', badgeClass: 'role-ask', main: 'Ask Q2 (Below Pw): Impose quota Qq (< Q2 − Q1). At prices BELOW Pw, who supplies?', sub: 'Wait 3s -> Tap ✨ Reveal to trace Segment 1.' },
+        { badge: 'Q2 Revealed', badgeClass: 'role-demo', main: 'Only domestic firms supply below Pw -> Sq follows S (segment ab).', sub: 'Tap ✨ Reveal to move to Question 3.' },
+        { badge: 'Q3 Ask', badgeClass: 'role-ask', main: 'Ask Q3 (At Pw): Domestic firms supply Q1. How much can importers bring in now?', sub: 'Wait 3s -> Tap ✨ Reveal to draw horizontal Qq.' },
+        { badge: 'Q3 Revealed', badgeClass: 'role-demo', main: 'Horizontal segment bc of length Qq (< Q2 − Q1) added at Pw.', sub: 'Tap ✨ Reveal to move to Question 4 (the big reveal!).' },
+        { badge: 'Q4 Ask', badgeClass: 'role-try', main: 'Ask Q4 (Above Pw — Cognitive Conflict!): Imports hit the cap Qq. Who supplies extra units if P rises?', sub: 'Wait 5s -> Use 🎲 Pick -> Tap ✨ Reveal!' },
+        { badge: 'Sq Complete!', badgeClass: 'role-done', main: 'Prediction resolved: Sq is NOT vertical! Domestic S shifts rightwards parallel by Qq. Tap Next ▶ for Part 2B!', sub: '' }
+      ],
+      render(st) {
+        renderSpotlight('p1', Q_2A, st);
+        const showFT = st >= 1, seg1 = st >= 3, seg2 = st >= 5, seg3 = st >= 7;
+        const pills = ['Autarky (P0, Q0)', 'Free Trade (Q1, Q2)', 'Next: Below Pw?', 'Segment 1: Along S', 'Next: At Pw?', 'Segment 2: +Qq', 'Next: Above Pw?', 'Complete 3-Segment Sq!'];
+        document.getElementById('p1-pill').textContent = pills[st];
+        document.getElementById('p1-pill').className = 'status-pill ' + (seg1 ? 'st-eff' : 'st-ft');
+
+        const cP = document.getElementById('c1-p'), cO = document.getElementById('c1-o'), cC = document.getElementById('c1-c'), cI = document.getElementById('c1-i');
+        [cP, cO, cC, cI].forEach(c => c.className = 'c-chip' + (showFT ? ' hi-ft' : ''));
+        document.getElementById('v1-p').textContent = showFT ? 'Pw (Free Trade)' : 'P0 (Autarky)';
+        document.getElementById('v1-o').textContent = showFT ? 'Q1 (on S)' : 'Q0';
+        document.getElementById('v1-c').textContent = showFT ? 'Q2 (on D)' : 'Q0';
+        document.getElementById('v1-i').textContent = seg2 ? 'Capped at Qq' : (showFT ? 'Q2 − Q1' : '0');
+        if (seg2) cI.className = 'c-chip hi-up';
+
+        renderGraph('svg-p1', {
+          pw: 20, qq: 200, showSD: true, showAutarky: true,
+          showFree: showFT, showFreeCallouts: (st === 1 || st === 2),
+          seg1, seg2, seg3, showParallelGuides: seg3
+        });
+      }
+    },
+    {
+      // PAGE 2 = 2B: Equilibrium, Consumption Q4, Output Q3 & Total Values (3 questions × 2 beats = 6 steps: 0..5)
+      locator: 'In-Class WS Part 1B', maxSteps: 5,
+      steps: [
+        { badge: 'Q1 Ask', badgeClass: 'role-ask', main: 'Ask Q1: Where does D intersect Sq? What happens to Domestic Price and Consumption?', sub: 'Wait 3s -> Tap ✨ Reveal to locate Pq & Q4 (on D).' },
+        { badge: 'Q1 Revealed', badgeClass: 'role-demo', main: 'Domestic price rises Pw -> Pq; Consumption falls Q2 -> Q4 (read on D!). Let students draw Pq & Q4.', sub: 'Tap Next Q ➔ to move to Question 2.' },
+        { badge: 'Q2 Ask', badgeClass: 'role-try', main: 'Ask Q2 (Key Check!): At Pq, WHICH curve gives New Domestic Output (Q3) — S or Sq?', sub: 'Wait 4s -> Use 🎲 Pick -> Tap ✨ Reveal!' },
+        { badge: 'Q2 Revealed', badgeClass: 'role-demo', main: 'Read S at Pq -> Domestic Output rises Q1 -> Q3; New Imports = Q4 − Q3 = Qq! Let students draw Q3.', sub: 'Tap Next Q ➔ to move to Question 3 (Total Values).' },
+        { badge: 'Q3 Ask', badgeClass: 'role-ask', main: 'Ask Q3: What happens to Total Value of Domestic Output (Pq×Q3) vs. Consumption (Pq×Q4) & Imports (Pq×Qq)?', sub: 'Wait 4s -> Tap ✨ Reveal!' },
+        { badge: 'Diagram Done!', badgeClass: 'role-done', main: 'Full diagram constructed! Tap Next ▶ to verify In-Class Worksheet Part 2 summary.', sub: '' }
+      ],
+      render(st) {
+        renderSpotlight('p2b', Q_2B, st);
+        const showEqm = st >= 1, showQ3 = st >= 3;
+        const pills = ['Find D ∩ Sq', 'Pq & Consumption Q4 (on D)', 'Find Output Q3 on S?', 'Output Q3 (on S) & Imports Qq', 'Check Total Values', 'Complete Diagram!'];
+        document.getElementById('p2b-pill').textContent = pills[st];
+
+        const cP = document.getElementById('c2-p'), cO = document.getElementById('c2-o'), cC = document.getElementById('c2-c'), cI = document.getElementById('c2-i');
+        cP.className = 'c-chip ' + (showEqm ? 'hi-up' : 'hi-ft');
+        cC.className = 'c-chip ' + (showEqm ? 'hi-dn' : 'hi-ft');
+        cO.className = 'c-chip ' + (showQ3 ? 'hi-up' : 'hi-ft');
+        cI.className = 'c-chip ' + (showQ3 ? 'hi-dn' : 'hi-ft');
+        document.getElementById('v2-p').textContent = showEqm ? 'Pw → Pq (↑)' : 'Pw → ?';
+        document.getElementById('v2-c').textContent = showEqm ? 'Q2 → Q4 (↓)' : 'Q2 → ?';
+        document.getElementById('v2-o').textContent = showQ3 ? 'Q1 → Q3 (↑)' : 'Q1 → ?';
+        document.getElementById('v2-i').textContent = showQ3 ? 'Q4 − Q3 = Qq (↓)' : '(Q2 − Q1) → ?';
+
+        renderGraph('svg-p2b', {
+          pw: 20, qq: 200, showSD: true, showAutarky: true, showFree: true,
+          seg1: true, seg2: true, seg3: true,
+          showConsEqm: showEqm, showProdPoint: showQ3, showMoveArrows: showEqm
+        });
+      }
+    },
+    {
+      // PAGE 3 = WS Check (Part 2 — Matches School Notes P.5)
+      locator: 'In-Class WS Part 2', maxSteps: 7,
+      steps: [
+        { badge: 'Check 1', badgeClass: 'role-ask', main: 'Check WS Part 2: Domestic price rises from Pw to ...?', sub: 'Tap ✨ Reveal.' },
+        { badge: 'Check 2', badgeClass: 'role-ask', main: 'Domestic consumption (read on D) falls from Q2 to ...?', sub: 'Tap ✨ Reveal.' },
+        { badge: 'Check 3', badgeClass: 'role-ask', main: 'Domestic output (read on S) rises from Q1 to ...?', sub: 'Tap ✨ Reveal.' },
+        { badge: 'Check 4', badgeClass: 'role-try', main: 'Quantity of imports falls from (Q2 − Q1) to ...?', sub: 'Tap ✨ Reveal.' },
+        { badge: 'Check 5', badgeClass: 'role-ask', main: 'Total value of domestic output (Pq × Q3): increases, decreases, or uncertain?', sub: 'Both Pq ↑ and Q3 ↑ -> MUST increase!' },
+        { badge: 'Check 6', badgeClass: 'role-ask', main: 'Total value of domestic consumption (Pq × Q4): increases, decreases, or uncertain?', sub: 'Pq ↑ but Q4 ↓ -> uncertain (depends on PED).' },
+        { badge: 'Check 7', badgeClass: 'role-demo', main: 'Total value of imports paid by local consumers, Pq × (Q4 − Q3)? Pause 1 min to tidy WS!', sub: 'Tap Next ▶ for Live Quota Explorer.' },
+        { badge: 'WS Verified', badgeClass: 'role-done', main: 'In-Class Worksheet Part 2 verified! Tap Next ▶ for Live Quota Explorer.', sub: '' }
+      ],
+      render(st) {
+        for (let i = 1; i <= 7; i++) {
+          setBlank('p3-b'+i, st >= i, st === i - 1, i >= 5 ? 'revealed-blue' : 'revealed');
+          document.getElementById('p3-it-'+i).classList.toggle('active-item', st === i - 1);
+        }
+        renderGraph('svg-p3', {
+          pw: 20, qq: 200, showSD: true, showAutarky: true, showFree: true,
+          seg1: true, seg2: true, seg3: true, showConsEqm: true, showProdPoint: true
+        });
+      }
+    },
+    {
+      // PAGE 4 = Live Quota Lab
+      locator: 'Live Lab & Notes P.6', maxSteps: 3,
+      steps: [
+        { badge: 'POE 1: Tighten', badgeClass: 'role-try', main: 'Ask pairs to PREDICT before tapping "Tighten Qq": which way does Sq shift?', sub: 'Tap Tighten / Relax or drag Qq slider live!' },
+        { badge: 'POE 2: Ineffective', badgeClass: 'role-ask', main: 'Test Pre-Learning Tier ★★★ Q4: What if Qq >= (Q2 − Q1)? Tap "Ineffective!"', sub: 'Watch equilibrium snap back to Pw — price, output & imports stay UNCHANGED!' },
+        { badge: 'POE 3: Pw & Values', badgeClass: 'role-demo', main: 'Tap "Drop Pw (DSE 2022 Q44!)" & discuss Notes P.6 winners vs. losers!', sub: 'Ask: "Who gains and who loses? Why does Hong Kong champion free trade?"' },
+        { badge: 'Sandbox Done', badgeClass: 'role-done', main: 'Great exploration! Tap Next ▶ for Focused In-Class Practice & Peer Check.', sub: '' }
+      ],
+      render(st) { renderSandbox(); }
+    },
+    {
+      // PAGE 5 = In-Class Tiered Past Paper Practice & Peer Check
+      locator: 'Tiered Past Papers', maxSteps: 2,
+      steps: [
+        { badge: 'Practice (5m)', badgeClass: 'role-try', main: 'Distribute matched Tier ★ / ★★ / ★★★ Past Paper sheets! Start 5:00 timer for In-Class Focus (MC + HKDSE 2021 Q9b).', sub: 'Circulate: check Tier ★ QA & D1 shift, Tier ★★ unscaffolded Sq, Tier ★★★ 2022 Q44 & output value.' },
+        { badge: 'Peer Check (2m)', badgeClass: 'role-demo', main: 'Switch to 2:00 Peer Check! Pairs swap HKDSE 2021 P2 Q9(b) Figure 1 and tick the 4-Point Marking Checklist.', sub: 'Highlight 1–2 great student diagrams / common errors to the class.' },
+        { badge: 'Practice Done', badgeClass: 'role-done', main: 'Well done! Tap Next ▶ for Whole-Class Finger-Polling Quick Check.', sub: '' }
+      ],
+      render(st) { if (st === 1 && wsSec > 120) setSubTimer(120); }
+    },
+    {
+      // PAGE 6 = Quick Check
+      locator: 'Whole-Class AfL', maxSteps: 3,
+      steps: [
+        { badge: 'Finger Poll Q1', badgeClass: 'role-ask', main: 'Q1 (Effective Condition): Show 1 / 2 / 3 / 4 fingers (= A / B / C / D)!', sub: 'Tap ✨ Reveal to animate the ineffective quota on the graph.' },
+        { badge: 'Finger Poll Q2', badgeClass: 'role-ask', main: 'Q2 (Tightening Quota): Show 1 / 2 / 3 / 4 fingers!', sub: 'Tap ✨ Reveal to animate Sq shifting leftwards.' },
+        { badge: 'HKDSE 2022 Q44', badgeClass: 'role-try', main: 'Q3 (31% HKDSE accuracy!): World price drops while Qq stays unchanged!', sub: 'Tap ✨ Reveal to prove why Pq, Q3 & Q4 ALL stay unchanged!' },
+        { badge: 'AfL Complete', badgeClass: 'role-done', main: 'All 3 checks verified! Tap Next ▶ for Lesson Wrap-Up & Past Paper Homework.', sub: '' }
+      ],
+      render(st) {
+        const q = QUIZZES[curQuiz], rev = (st > curQuiz);
+        [0,1,2].forEach(i => document.getElementById('qtab-'+i).classList.toggle('active', i === curQuiz));
+        document.getElementById('p6-qtitle').textContent = q.title;
+        document.getElementById('p6-qtext').textContent = q.q;
+        document.getElementById('p6-opts').innerHTML = q.opts.map((txt, i) => {
+          let cls = 'mc-option';
+          if (rev) cls += (i === q.ans ? ' opt-correct' : ' opt-wrong');
+          else if (quizSelected === i) cls += ' opt-selected';
+          return `<div class="${cls}" onclick="window._pickOpt(${i})">${txt}</div>`;
+        }).join('');
+        const exp = document.getElementById('p6-exp');
+        exp.textContent = q.exp;
+        exp.classList.toggle('shown-step', rev); exp.classList.toggle('hidden-step', !rev);
+        document.getElementById('p6-pill').textContent = rev ? q.pill : 'Effective Quota Baseline';
+        renderGraph('svg-p6', {
+          pw: rev ? q.pw : 20, qq: rev ? q.qq : 200,
+          showSD: true, showAutarky: false, showFree: true,
+          seg1: true, seg2: true, seg3: true, showConsEqm: true, showProdPoint: true,
+          ghostPw: rev ? q.ghostPw : null, ghostQq: rev ? q.ghostQq : null, ghostLabel: 'Sq1'
+        });
+      }
+    },
+    {
+      // PAGE 7 = Wrap-Up & Past Paper Homework
+      locator: 'Wrap-Up & Past Papers', maxSteps: 3,
+      steps: [
+        { badge: 'Recap 1', badgeClass: 'role-ask', main: 'Recap: Why is Sq upward-sloping (parallel to S) above Pw rather than vertical?', sub: 'Tap ✨ Reveal.' },
+        { badge: 'Recap 2', badgeClass: 'role-ask', main: 'Under what condition is an import quota EFFECTIVE?', sub: 'Tap ✨ Reveal.' },
+        { badge: 'Recap 3', badgeClass: 'role-ask', main: 'At Pq, which curve gives Domestic Output (Q3) and which gives Consumption (Q4)?', sub: 'Tap ✨ Reveal.' },
+        { badge: 'Lesson Complete', badgeClass: 'role-done', main: 'Remind students to finish the remaining 🏠 Past Paper questions on their Tier ★ / ★★ / ★★★ sheet! Great lesson! 👏', sub: 'Homework: Transfer diagram to Notes P.5 + finish remaining Past Paper Qs on your Tiered Practice sheet.' }
+      ],
+      render(st) {
+        setBlank('p7-b1', st >= 1, st === 0, 'revealed');
+        setBlank('p7-b2', st >= 2, st === 1, 'revealed-blue');
+        setBlank('p7-b3', st >= 3, st === 2, 'revealed-green');
+        [1,2,3].forEach(i => document.getElementById('p7-it-'+i).classList.toggle('active-item', st === i - 1));
+      }
+    }
+  ];
+
+  // =========================================================================
+  // NAVIGATION & PROGRESSIVE REVEAL ENGINE
+  // =========================================================================
+  let customPrompts = {};
+  try { const raw = localStorage.getItem(PROMPT_KEY); if (raw) customPrompts = JSON.parse(raw); } catch(e) {}
+  function getPrompt(pIdx, sIdx) {
+    const k = `${pIdx}_${sIdx}`, base = PAGES[pIdx].steps[Math.min(sIdx, PAGES[pIdx].steps.length - 1)];
+    return customPrompts[k] ? { ...base, ...customPrompts[k] } : base;
+  }
+
+  let curPage = 0;
+  const pageSteps = PAGES.map(() => 0);
+  const pageStrokes = PAGES.map(() => []);
+  const navPills = document.querySelectorAll('.nav-pill');
+  const pageViews = document.querySelectorAll('.page-view');
+  const btnPrev = document.getElementById('btn-prev');
+  const btnReveal = document.getElementById('btn-reveal');
+  const btnNext = document.getElementById('btn-next');
+
+  function updateUI() {
+    const p = PAGES[curPage], st = pageSteps[curPage];
+    navPills.forEach((pill, i) => pill.classList.toggle('active', i === curPage));
+    pageViews.forEach((view, i) => view.classList.toggle('active', i === curPage));
+
+    const info = getPrompt(curPage, st);
+    document.getElementById('prompt-badge').textContent = info.badge;
+    document.getElementById('prompt-badge').className = `role-chip ${info.badgeClass}`;
+    document.getElementById('prompt-main').textContent = info.main;
+    document.getElementById('prompt-sub').textContent = info.sub;
+    document.getElementById('ws-locator').innerHTML = `Worksheet: <span>${p.locator}</span>`;
+
+    p.render(st);
+
+    document.getElementById('step-text').textContent = `Step ${st} / ${p.maxSteps}`;
+    let dots = '';
+    for (let i = 1; i <= p.maxSteps; i++) dots += `<span class="s-dot ${i <= st ? 'done' : (i === st + 1 ? 'cur' : '')}"></span>`;
+    document.getElementById('step-dots').innerHTML = dots;
+
+    const done = st >= p.maxSteps;
+    btnPrev.disabled = (curPage === 0 && st === 0);
+    btnReveal.disabled = done;
+    btnReveal.textContent = done ? '✔ Page Done' : ((curPage === 1 || curPage === 2) && st % 2 === 1 ? 'Next Q ➔' : '✨ Reveal');
+    btnReveal.classList.toggle('done', done);
+    btnNext.disabled = (curPage === PAGES.length - 1);
+    redrawCanvas();
+  }
+
+  navPills.forEach(pill => pill.addEventListener('click', () => { curPage = Number(pill.dataset.page); updateUI(); }));
+  btnReveal.addEventListener('click', () => {
+    if (curPage === 6) {
+      if (pageSteps[6] <= curQuiz) { pageSteps[6] = curQuiz + 1; updateUI(); }
+      else if (curQuiz < 2) { curQuiz++; quizSelected = null; pageSteps[6] = curQuiz; updateUI(); }
+      return;
+    }
+    if (pageSteps[curPage] < PAGES[curPage].maxSteps) { pageSteps[curPage]++; updateUI(); }
+  });
+  btnPrev.addEventListener('click', () => {
+    if (pageSteps[curPage] > 0) { pageSteps[curPage]--; updateUI(); }
+    else if (curPage > 0) { curPage--; updateUI(); }
+  });
+  btnNext.addEventListener('click', () => { if (curPage < PAGES.length - 1) { curPage++; updateUI(); } });
+
+  document.addEventListener('keydown', e => {
+    if (e.target && (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT')) return;
+    if (e.key === 'ArrowRight' || e.key === ' ') {
+      e.preventDefault();
+      if (!btnReveal.disabled) btnReveal.click();
+      else if (curPage < PAGES.length - 1) { curPage++; updateUI(); }
+    } else if (e.key === 'ArrowLeft') { btnPrev.click(); }
+  });
+
+  const btnTogglePrompt = document.getElementById('btn-toggle-prompt');
+  btnTogglePrompt.addEventListener('click', () => {
+    const hidden = document.body.classList.toggle('hide-prompt');
+    btnTogglePrompt.textContent = hidden ? '👁️ Show Prompt' : '👁️ Hide Prompt';
+    setTimeout(resizeCanvas, 30);
+  });
+
+  const promptModal = document.getElementById('prompt-modal');
+  document.getElementById('btn-edit-prompt').addEventListener('click', () => {
+    const st = pageSteps[curPage], info = getPrompt(curPage, st);
+    document.getElementById('edit-step-info').textContent = `Editing: Page ${curPage + 1} (${PAGES[curPage].locator}) — Step ${st}`;
+    document.getElementById('inp-edit-badge').value = info.badge;
+    document.getElementById('inp-edit-main').value = info.main;
+    document.getElementById('inp-edit-sub').value = info.sub;
+    promptModal.classList.add('open');
+  });
+  document.getElementById('btn-save-prompt').addEventListener('click', () => {
+    customPrompts[`${curPage}_${pageSteps[curPage]}`] = {
+      badge: document.getElementById('inp-edit-badge').value.trim() || 'Teacher Prompt',
+      main: document.getElementById('inp-edit-main').value.trim(),
+      sub: document.getElementById('inp-edit-sub').value.trim()
+    };
+    try { localStorage.setItem(PROMPT_KEY, JSON.stringify(customPrompts)); } catch(e) {}
+    promptModal.classList.remove('open'); updateUI();
+  });
+  document.getElementById('btn-reset-prompts').addEventListener('click', () => {
+    customPrompts = {}; try { localStorage.removeItem(PROMPT_KEY); } catch(e) {}
+    promptModal.classList.remove('open'); updateUI();
+  });
+
+  // 35-Min Top Countdown Timer
+  let totalSec = 35 * 60, running = false, tInt = null;
+  const timerVal = document.getElementById('timer-val');
+  function drawTimer() { timerVal.textContent = `${String(Math.floor(totalSec / 60)).padStart(2, '0')}:${String(totalSec % 60).padStart(2, '0')}`; }
+  document.getElementById('timer-box').addEventListener('click', e => {
+    if (e.target.id === 'btn-timer-set') return;
+    if (running) { clearInterval(tInt); running = false; }
+    else { running = true; tInt = setInterval(() => { if (totalSec > 0) { totalSec--; drawTimer(); } else { clearInterval(tInt); running = false; } }, 1000); }
+  });
+  document.getElementById('btn-timer-set').addEventListener('click', e => {
+    e.stopPropagation();
+    const mins = prompt('Enter lesson countdown minutes (e.g. 35, 40, 50):', String(Math.round(totalSec / 60)));
+    if (mins && !isNaN(Number(mins)) && Number(mins) > 0) { clearInterval(tInt); running = false; totalSec = Math.round(Number(mins) * 60); drawTimer(); }
+  });
+
+  // =========================================================================
+  // iPad APPLE PENCIL WHITEBOARD + PALM REJECTION + 1-SECOND STRAIGHT LINE
+  // =========================================================================
+  const stage = document.getElementById('stage-wrap');
+  const canvas = document.getElementById('draw-canvas');
+  const ctx = canvas.getContext('2d');
+  const drawToast = document.getElementById('draw-toast');
+
+  const STRAIGHT_HOLD_MS = 1000;
+  let palmReject = true;
+  let tool = 'cursor', toolColors = { pen: '#e11d48', hl: '#f59e0b' }, color = toolColors.pen;
+  let drawing = false, activePointerId = null, stroke = null, holdTimer = null, anchor = null, toastT = null;
+  let laserStrokes = [], laserRaf = null;
+  const LASER_LIFE = 1100;
+
+  function isAllowedPointer(e) {
+    if (e.pointerType === 'pen' || e.pointerType === 'mouse') return true;
+    if (e.pointerType === 'touch') {
+      if (palmReject) return false;
+      if ((e.width && e.width > 28) || (e.height && e.height > 28)) return false;
+      return true;
+    }
+    return false;
+  }
+  function showToast(msg) { drawToast.textContent = msg; drawToast.classList.add('visible'); clearTimeout(toastT); toastT = setTimeout(() => drawToast.classList.remove('visible'), 1500); }
+  function tickLaser() {
+    const now = performance.now(); laserStrokes = laserStrokes.filter(ls => now - ls.endTime < LASER_LIFE);
+    redrawCanvas(); if (laserStrokes.length > 0) laserRaf = requestAnimationFrame(tickLaser); else laserRaf = null;
+  }
+  function clearHold() { clearTimeout(holdTimer); holdTimer = null; anchor = null; }
+  function startHold(px, py) {
+    clearHold(); anchor = { x: px, y: py };
+    holdTimer = setTimeout(() => {
+      if (!drawing || !stroke || tool === 'eraser' || stroke.points.length < 2) return;
+      stroke.points = [stroke.points[0], stroke.points[stroke.points.length - 1]];
+      stroke.straight = true; redrawCanvas();
+      showToast('📏 Snapped to straight line (drag to adjust before lifting)');
+    }, STRAIGHT_HOLD_MS);
+  }
+  function resizeCanvas() {
+    const r = stage.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+    canvas.width = Math.max(1, Math.floor(r.width * dpr)); canvas.height = Math.max(1, Math.floor(r.height * dpr));
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); redrawCanvas();
+  }
+  function redrawCanvas() {
+    const r = stage.getBoundingClientRect(); ctx.clearRect(0, 0, r.width, r.height);
+    for (const st of pageStrokes[curPage]) {
+      if (!st.points.length) continue;
+      ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      if (st.tool === 'eraser') { ctx.globalCompositeOperation = 'destination-out'; ctx.lineWidth = 28; ctx.strokeStyle = 'rgba(0,0,0,1)'; }
+      else if (st.tool === 'hl') { ctx.globalAlpha = 0.34; ctx.lineWidth = 20; ctx.strokeStyle = st.color; }
+      else { ctx.globalAlpha = 0.96; ctx.lineWidth = 3.5; ctx.strokeStyle = st.color; }
+      ctx.beginPath(); ctx.moveTo(st.points[0].x * r.width, st.points[0].y * r.height);
+      for (let i = 1; i < st.points.length; i++) ctx.lineTo(st.points[i].x * r.width, st.points[i].y * r.height);
+      if (st.points.length === 1) ctx.lineTo(st.points[0].x * r.width + 0.5, st.points[0].y * r.height + 0.5);
+      ctx.stroke(); ctx.restore();
+    }
+    const now = performance.now();
+    for (const ls of laserStrokes) {
+      if (!ls.points.length) continue;
+      const age = ls.active ? 0 : (now - ls.endTime), alpha = Math.max(0, 1 - age / LASER_LIFE);
+      if (alpha <= 0) continue;
+      ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      ctx.globalAlpha = alpha * 0.42; ctx.lineWidth = 13; ctx.strokeStyle = '#ef4444';
+      ctx.beginPath(); ctx.moveTo(ls.points[0].x * r.width, ls.points[0].y * r.height);
+      for (let i = 1; i < ls.points.length; i++) ctx.lineTo(ls.points[i].x * r.width, ls.points[i].y * r.height);
+      if (ls.points.length === 1) ctx.lineTo(ls.points[0].x * r.width + 0.5, ls.points[0].y * r.height + 0.5);
+      ctx.stroke();
+      ctx.globalAlpha = alpha; ctx.lineWidth = 4; ctx.strokeStyle = '#fff'; ctx.shadowColor = '#ef4444'; ctx.shadowBlur = 10; ctx.stroke();
+      const tip = ls.points[ls.points.length - 1];
+      ctx.beginPath(); ctx.arc(tip.x * r.width, tip.y * r.height, 5.5, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill();
+      ctx.restore();
+    }
+  }
+  function normPt(e) { const r = canvas.getBoundingClientRect(); return { x: (e.clientX - r.left) / (r.width || 1), y: (e.clientY - r.top) / (r.height || 1) }; }
+
+  canvas.addEventListener('touchstart', e => { if (tool !== 'cursor') e.preventDefault(); }, { passive: false });
+  canvas.addEventListener('touchmove', e => { if (tool !== 'cursor') e.preventDefault(); }, { passive: false });
+  canvas.addEventListener('pointerdown', e => {
+    if (tool === 'cursor') return;
+    if (!isAllowedPointer(e)) { e.preventDefault(); return; }
+    if (drawing && activePointerId !== null && activePointerId !== e.pointerId) return;
+    e.preventDefault(); canvas.setPointerCapture(e.pointerId);
+    drawing = true; activePointerId = e.pointerId;
+    if (tool === 'laser') { stroke = { points: [normPt(e)], active: true, endTime: performance.now() }; laserStrokes.push(stroke); if (!laserRaf) laserRaf = requestAnimationFrame(tickLaser); redrawCanvas(); return; }
+    stroke = { tool, color, straight: false, points: [normPt(e)] }; pageStrokes[curPage].push(stroke); redrawCanvas();
+    if (tool === 'pen' || tool === 'hl') startHold(e.clientX, e.clientY);
+  });
+  canvas.addEventListener('pointermove', e => {
+    if (!drawing || !stroke || e.pointerId !== activePointerId) return;
+    e.preventDefault(); const pt = normPt(e);
+    if (tool === 'laser') { stroke.points.push(pt); stroke.endTime = performance.now(); redrawCanvas(); return; }
+    if (stroke.straight) { stroke.points[1] = pt; redrawCanvas(); return; }
+    stroke.points.push(pt); redrawCanvas();
+    if ((tool === 'pen' || tool === 'hl') && anchor && Math.hypot(e.clientX - anchor.x, e.clientY - anchor.y) > 6) startHold(e.clientX, e.clientY);
+  });
+  function stopDraw(e) {
+    if (e && activePointerId !== null && e.pointerId !== activePointerId) return;
+    clearHold(); if (!drawing) return;
+    if (tool === 'laser' && stroke) { stroke.active = false; stroke.endTime = performance.now(); if (!laserRaf) laserRaf = requestAnimationFrame(tickLaser); }
+    drawing = false; stroke = null; activePointerId = null;
+    if (e && canvas.hasPointerCapture(e.pointerId)) canvas.releasePointerCapture(e.pointerId);
+  }
+  canvas.addEventListener('pointerup', stopDraw);
+  canvas.addEventListener('pointercancel', stopDraw);
+
+  const palmBtn = document.getElementById('btn-palm-reject');
+  palmBtn.addEventListener('click', () => {
+    palmReject = !palmReject;
+    palmBtn.textContent = palmReject ? '✋ Pencil Only: ON' : '☝️ Finger Draw: ON';
+    palmBtn.classList.toggle('palm-on', palmReject); palmBtn.classList.toggle('palm-off', !palmReject);
+    showToast(palmReject ? '✋ iPad Palm Rejection ON (Apple Pencil / Mouse only)' : '☝️ Finger drawing enabled (large palm touches still filtered)');
+  });
+
+  const TOOL_META = {
+    cursor: { icon: '👆', label: 'Tap', hasColor: false },
+    pen: { icon: '✏️', label: 'Pen', hasColor: true },
+    hl: { icon: '🖍️', label: 'Highl.', hasColor: true },
+    laser: { icon: '🔴', label: 'Laser', hasColor: false },
+    eraser: { icon: '🧽', label: 'Eraser', hasColor: false }
+  };
+  const wheelEl = document.getElementById('stationery-wheel');
+  const wheelToggleBtn = document.getElementById('btn-wheel-toggle');
+  const colorSubbar = document.getElementById('color-subbar');
+
+  function setTool(t) {
+    tool = t; const meta = TOOL_META[t] || TOOL_META.cursor; const isDraw = (t !== 'cursor');
+    document.body.classList.toggle('is-drawing-mode', isDraw);
+    document.getElementById('cur-tool-icon').textContent = meta.icon;
+    document.getElementById('cur-tool-label').textContent = meta.label;
+    wheelToggleBtn.classList.toggle('has-tool', isDraw);
+    colorSubbar.classList.toggle('open', meta.hasColor);
+    if (meta.hasColor && toolColors[t]) {
+      color = toolColors[t];
+      document.querySelectorAll('.color-dot').forEach(x => x.classList.toggle('active', x.dataset.color === color));
+    }
+    document.querySelectorAll('.wheel-item').forEach(b => b.classList.toggle('active', b.dataset.tool === t));
+    canvas.classList.toggle('drawing-active', t === 'pen' || t === 'hl' || t === 'laser');
+    canvas.classList.toggle('eraser-active', t === 'eraser');
+  }
+  wheelToggleBtn.addEventListener('click', e => { e.stopPropagation(); wheelEl.classList.toggle('open'); });
+  document.getElementById('btn-wheel-close').addEventListener('click', e => { e.stopPropagation(); wheelEl.classList.remove('open'); });
+  document.querySelectorAll('.wheel-item').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); setTool(b.dataset.tool); wheelEl.classList.remove('open'); }));
+  document.addEventListener('pointerdown', e => { if (!document.getElementById('stationery-wrap').contains(e.target)) wheelEl.classList.remove('open'); });
+  document.querySelectorAll('.color-dot').forEach(sw => sw.addEventListener('click', () => {
+    color = sw.dataset.color; if (toolColors[tool]) toolColors[tool] = color;
+    document.querySelectorAll('.color-dot').forEach(x => x.classList.toggle('active', x === sw));
+  }));
+  document.getElementById('tool-undo').addEventListener('click', () => { pageStrokes[curPage].pop(); redrawCanvas(); });
+  document.getElementById('tool-clear').addEventListener('click', () => { pageStrokes[curPage].length = 0; redrawCanvas(); });
+
+  // Non-Repeating Student Picker
+  let roster = Array.from({ length: 28 }, (_, i) => `No. ${i + 1}`);
+  try { const sr = localStorage.getItem(ROSTER_KEY); if (sr) { const p = JSON.parse(sr); if (Array.isArray(p) && p.length) roster = p; } } catch(e) {}
+  let pool = [...roster], drawn = [], rolling = false;
+  const lotteryModal = document.getElementById('lottery-modal');
+  function renderLottery() {
+    document.getElementById('lottery-count').textContent = pool.length;
+    document.getElementById('lottery-stat').textContent = `Remaining: ${pool.length} / ${roster.length} (Non-Repeating)`;
+    document.getElementById('txt-roster').value = roster.join('\n');
+    document.getElementById('btn-draw-now').disabled = pool.length === 0 || rolling;
+    document.getElementById('drawn-list').innerHTML = drawn.length
+      ? drawn.map((n, i) => `<span class="chip ${i === drawn.length - 1 ? 'latest' : ''}">${i + 1}. ${n}</span>`).join('')
+      : '<span style="font-size:12.5px; color:#64748b;">No students picked yet</span>';
+  }
+  document.getElementById('btn-lottery').addEventListener('click', () => { renderLottery(); lotteryModal.classList.add('open'); });
+  document.getElementById('btn-gen-ids').addEventListener('click', () => {
+    const max = Math.max(1, parseInt(document.getElementById('inp-max-id').value, 10) || 28);
+    roster = Array.from({ length: max }, (_, i) => `No. ${i + 1}`); pool = [...roster]; drawn = [];
+    try { localStorage.setItem(ROSTER_KEY, JSON.stringify(roster)); } catch(e) {} renderLottery();
+  });
+  document.getElementById('btn-save-roster').addEventListener('click', () => {
+    const list = document.getElementById('txt-roster').value.split(/[\n,，、]+/).map(s => s.trim()).filter(Boolean).map(s => /^\d+$/.test(s) ? `No. ${s}` : s);
+    if (!list.length) return; roster = list; pool = [...roster]; drawn = [];
+    try { localStorage.setItem(ROSTER_KEY, JSON.stringify(roster)); } catch(e) {} renderLottery();
+  });
+  document.getElementById('btn-reset-round').addEventListener('click', () => { if (rolling) return; pool = [...roster]; drawn = []; document.getElementById('lottery-display').textContent = 'Ready to Pick'; renderLottery(); });
+  document.getElementById('btn-draw-now').addEventListener('click', () => {
+    if (rolling || !pool.length) return; rolling = true; renderLottery();
+    let t = 0; const box = document.getElementById('lottery-display');
+    const iv = setInterval(() => {
+      box.textContent = pool[Math.floor(Math.random() * pool.length)];
+      if (++t >= 10) { clearInterval(iv); const win = pool.splice(Math.floor(Math.random() * pool.length), 1)[0]; drawn.push(win); rolling = false; box.textContent = `🎯 ${win}`; renderLottery(); }
+    }, 45);
+  });
+  document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => document.getElementById(b.dataset.close).classList.remove('open')));
+
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+  updateUI();
+})();
+</script>
+</body>
+</html>
